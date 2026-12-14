@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My BMAI Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=4">
+<link rel="stylesheet" href="pp.css?v=5">
 <script src="pp-common.js?v=4"></script>
 </head>
 <body>
@@ -90,8 +90,50 @@ function bindShell() {
   [].forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.onclick = function (e) { e.preventDefault(); var a = b.getAttribute('data-go').split(':'); go(a[0], a[1]); }; });
 }
 function supCard() {
-  return '<div class="supcard"><div style="flex:1 1 240px"><h3>Need support or have a question?</h3><p>Ask your facilitators anything: Coursera, a lab, your Proof Packet or a tech problem. You will hear back, usually the same day.</p></div><button class="btn teal" data-help="1">Ask a Question</button></div>';
+  return '<div class="supcard"><div style="flex:1 1 240px"><h3>Need support or have a question?</h3><p>Ask your facilitators anything: Coursera, a lab, your Proof Packet or a tech problem. You will hear back, usually the same day.</p><p style="margin-top:6px"><a href="#" data-tour="1" style="font-weight:700;color:#0f6b58">Take the tour</a> <span class="muted">| a 30-second look around your hub</span></p></div><button class="btn teal" data-help="1">Ask a Question</button></div>';
 }
+/* ================= first-visit tour ================= */
+var TOUR = [
+  { t: '#tabs', h: 'Welcome to your BMAI hub', p: 'Everything for this week lives in these tabs. Take a 30-second look around.' },
+  { t: '#tabs [data-tab="ck"]', h: 'Check in by 8 PM, every day', p: 'Log what you finished and add a photo or link as proof. A facilitator verifies it, then the leaderboard updates.' },
+  { t: '#tabs [data-tab="lb"]', h: 'Start with Lab 2.3', p: 'Two labs, about 30 and 45 minutes. Your answers save as you type, and each lab you finish is worth 40 points.' },
+  { t: '#tabs [data-tab="pp"]', h: 'Build your Proof Packet', p: 'Eight pieces that show what you can do. Each piece a facilitator approves adds 30 points.' },
+  { t: 'RES', h: 'Help is one tap away', p: 'Download your Road Map and Checklist here. Stuck? Tap Get Help and your facilitators answer, usually the same day.', x: 'Your Quick Guide is on the Study Challenge tab. Want this tour again? Tap <b>Take the tour</b> at the bottom of any page.' }
+];
+var TI = -1;
+function tourKey() { return 'bmaiTour1:' + (ME ? (ME.first + ME.last) : ''); }
+function tourMaybe() { if (TI < 0 && !ppStore(tourKey())) setTimeout(function () { if (VIEW === 'ch' && TI < 0) tourStart(); }, 500); }
+function tourStart() { if (VIEW !== 'ch') { go('ch'); setTimeout(tourStart, 600); return; } window.scrollTo({ top: 0 }); TI = 0; tourShow(); window.addEventListener('resize', tourPlace); document.addEventListener('keydown', tourKeys); }
+function tourEnd() { ppStore(tourKey(), String(Date.now())); TI = -1; var o = document.getElementById('tour'); if (o) o.remove(); window.removeEventListener('resize', tourPlace); document.removeEventListener('keydown', tourKeys); }
+function tourKeys(e) { if (e.key === 'Escape') tourEnd(); }
+function tourEl(s) {
+  if (s.t !== 'RES') { var el = document.querySelector(s.t); if (el && el.closest('#tabs')) { var tb = document.getElementById('tabs'); if (tb && el !== tb) tb.scrollLeft = Math.max(0, el.offsetLeft - 20); } return el; }
+  var r = [].filter.call(document.querySelectorAll('.res'), function (x) { return x.offsetWidth > 0; }); return r[0];
+}
+function tourShow() {
+  var s = TOUR[TI], n = TI + 1, last = n === TOUR.length;
+  var o = document.getElementById('tour'); if (!o) { o = document.createElement('div'); o.id = 'tour'; document.body.appendChild(o); }
+  var dots = TOUR.map(function (_, i) { return '<span class="' + (i === TI ? 'on' : '') + '"></span>'; }).join('');
+  o.innerHTML = '<div class="tspot" id="tspot"></div><div class="tcard" id="tcard" role="dialog" aria-modal="true" aria-labelledby="tth" aria-describedby="ttp"><div class="tcaret" id="tcaret"></div>' +
+    '<div class="thead"><span class="tk">Hub tour | ' + n + ' of ' + TOUR.length + '</span><span class="tdots">' + dots + '</span></div>' +
+    '<h2 id="tth">' + s.h + '</h2><p id="ttp">' + s.p + '</p>' + (s.x ? '<p class="tx">' + s.x + '</p>' : '') +
+    '<div class="tbtns">' + (last ? '<span></span>' : '<button type="button" class="tskip" id="tskip">Skip tour</button>') + '<div class="tr">' + (TI > 0 ? '<button type="button" class="tback" id="tback">Back</button>' : '') + '<button type="button" class="tnext" id="tnext">' + (last ? 'Finish tour' : 'Next') + '</button></div></div></div>';
+  document.getElementById('tnext').onclick = function () { if (last) tourEnd(); else { TI++; tourShow(); } };
+  var bk = document.getElementById('tback'); if (bk) bk.onclick = function () { TI--; tourShow(); };
+  var sk = document.getElementById('tskip'); if (sk) sk.onclick = tourEnd;
+  tourPlace(); document.getElementById('tnext').focus();
+}
+function tourPlace() {
+  if (TI < 0) return; var el = tourEl(TOUR[TI]), sp = document.getElementById('tspot'), c = document.getElementById('tcard'), ca = document.getElementById('tcaret'); if (!el || !sp) return;
+  var r = el.getBoundingClientRect(), pad = 6, W = window.innerWidth, phone = W < 640;
+  sp.style.left = (r.left - pad) + 'px'; sp.style.top = (r.top - pad) + 'px'; sp.style.width = (r.width + 2 * pad) + 'px'; sp.style.height = (r.height + 2 * pad) + 'px';
+  c.classList.toggle('sheet', phone);
+  if (phone) { c.style.left = ''; c.style.top = ''; ca.style.display = 'none'; return; }
+  var cw = Math.min(360, W - 28), right = TOUR[TI].t === 'RES', x = right ? r.right + pad - cw : r.left - pad;
+  x = Math.max(14, Math.min(x, W - cw - 14)); c.style.width = cw + 'px'; c.style.left = x + 'px'; c.style.top = (r.bottom + pad + 18) + 'px';
+  ca.style.display = ''; ca.style.left = (right ? (r.right - x - 34) : Math.max(18, r.left - x + 18)) + 'px';
+}
+document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-tour]'); if (a) { e.preventDefault(); tourStart(); } });
 function supportOpen() {
   var M = document.getElementById('modal');
   var page = { ch: 'Study Challenge', ck: 'Daily Check-In', lb: 'Labs', sc: 'Self-Check', pp: 'Proof Packet: ' + CUR, my: 'Make It Yours', lab23: 'Lab 2.3', lab24: 'Lab 2.4' }[VIEW] || VIEW;
@@ -129,7 +171,7 @@ var ART = {
   doc: '<svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><rect x="38" y="20" width="56" height="68" rx="5" fill="#fff" stroke="#4a2023" stroke-width="3" transform="rotate(-6 66 54)"/><rect x="50" y="14" width="56" height="70" rx="5" fill="#fff" stroke="#4a2023" stroke-width="3"/><path d="M60 30h36M60 40h36M60 50h24" stroke="#c9c2b6" stroke-width="4" stroke-linecap="round"/><circle cx="104" cy="70" r="16" fill="#ffbb00" stroke="#14110f" stroke-width="2.5"/><path d="M97 70l5 5 9-10" fill="none" stroke="#14110f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   cele: '<svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><g fill="#ffbb00"><circle cx="45" cy="34" r="9"/><circle cx="75" cy="28" r="10"/><circle cx="105" cy="34" r="9"/></g><path d="M30 90c0-18 6-30 15-30s15 12 15 30M60 90c0-20 6-34 15-34s15 14 15 34M90 90c0-18 6-30 15-30s15 12 15 30" fill="#45c4a8"/><path d="M36 62l-10-20M114 62l10-20M66 58l-4-22M84 58l4-22" stroke="#45c4a8" stroke-width="6" stroke-linecap="round"/><g fill="#fff"><path d="M20 14l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z"/><path d="M128 10l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z"/></g><circle cx="58" cy="10" r="3" fill="#fff"/><circle cx="95" cy="12" r="3" fill="#ffbb00"/></svg>'
 };
-function chView() { if (!HUB) return loadHub(chView); chRender(); }
+function chView() { if (!HUB) return loadHub(chView); chRender(); tourMaybe(); }
 function chRender() {
   var H = HUB, t = H.totals, me = H.board.filter(function (x) { return x.me; })[0] || { rank: '-' };
   var closed = H.end < Date.now();
