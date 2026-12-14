@@ -40,7 +40,7 @@ function slide(cls, inner, n, t) { return '<section class="slide ' + cls + '"><d
 function build(d) {
   var p = d.p, name = e(d.first + ' ' + d.last), b = p.build || {}, w = p.workflow || {}, j = p.judgment || {}, r = p.rules || {}, c = p.cast || {}, ct = p.counts || {}, B = p.builds || {};
   var out = [], T = 8;
-  out.push(['dark', '<img class="logo" src="bmai-logo-cream.png" alt="BMAI"><div class="ey">AI-Ready Professional</div><h1>' + name + '</h1><p class="big" style="color:#f4f1ec">' + e((p.pitch || {}).pitch) + '</p>']);
+  out.push(['dark', '<img class="logo" src="bmai-logo-cream.png?v=tm1" alt="BMAI"><div class="ey">AI-Ready Professional</div><h1>' + name + '</h1><p class="big" style="color:#f4f1ec">' + e((p.pitch || {}).pitch) + '</p>']);
   out.push(['', '<div class="ey">My strongest build</div><h2>' + e(b.title) + '</h2><p>' + e(b.problem) + '</p>' + (b.link ? '<p><a href="' + e(b.link) + '" target="_blank" rel="noopener">' + e(b.link) + '</a></p>' : '')]);
   out.push(['', '<div class="ey">A workflow I automated</div><div class="two"><div class="box"><b>Before</b><p>' + e(w.before) + '</p></div><div class="box"><b>Now</b><p>' + e(w.after) + '</p></div></div>']);
   out.push(['', '<div class="ey">A judgment call</div><h2>AI got it wrong. I caught it.</h2><div class="two"><div class="box"><b>What went wrong</b><p>' + e(j.wrong) + '</p></div><div class="box"><b>How I caught it</b><p>' + e(j.caught) + '</p></div></div>']);

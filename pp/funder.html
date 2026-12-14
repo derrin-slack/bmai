@@ -63,7 +63,7 @@ footer{margin-top:auto;margin-bottom:24px;padding:14px 48px 0;border-top:1px sol
   Promise.all([ppCall('aInsights', [K, 'all']), ppCall('aWho', [K])]).then(function (res) {
     var r = res[0], who = res[1], c = r.cred || { men: 0, earned: 0, cert: 0, proof: 0, proofTotal: 0, labs: 0, labsTotal: 0, attendance: { rate: null, perDay: [] } }, im = r.impact;
     var foot = function (n) { return '<footer><span>A program of Mumineen Community Development Corporation</span><span>Page ' + n + ' of 2</span></footer>'; };
-    var head = '<header><img src="bmai-logo-cream.png" alt="Black Men in AI"><span>Impact report | ' + E('funder', '[FUNDER NAME]') + '</span></header>';
+    var head = '<header><img src="bmai-logo-cream.png?v=tm1" alt="Black Men in AI"><span>Impact report | ' + E('funder', '[FUNDER NAME]') + '</span></header>';
     var tile = function (v, t, m, col) { return '<div class="tile" style="border-top:4px solid ' + col + '"><b>' + v + '</b><span class="t">' + t + '</span><span class="m">' + m + '</span></div>'; };
     var held = c.attendance.perDay.filter(function (d) { return d.marked; }).length;
     var p1 = '<section class="page">' + head + '<main>' +
