@@ -142,6 +142,7 @@ function chRender() {
   h += '<section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">Your week, step by step</h2><span class="muted">Do these four every day until Saturday</span></div><div class="steps">' + steps.map(function (s) {
     return '<div class="step"><div class="art" style="background:' + s[1] + '"><span class="n" style="color:' + s[2] + '">' + s[3] + '</span>' + ART[s[0]] + '</div><div class="bd"><h3>' + s[4] + '</h3><p>' + s[5] + '</p>' + s[6] + '</div></div>';
   }).join('') + '</div></section>';
+  h += '<section><div class="row" style="gap:12px;align-items:center;padding:12px 14px;border:1px solid #ded9d1;border-radius:8px;background:#fff4d6"><svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="#14110f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="13"/><path d="M23 13l-3 7-7 3 3-7z"/></svg><div style="flex:1 1 220px"><b>Where do I go? Your one-page guide</b><div class="muted" style="font-size:13px">The Hub, Coursera and Know More Academy: what each one is for, and where to go for every task.</div></div><a class="rbtn" href="/pp/BMAI-Where-Do-I-Go-Learner-Guide.pdf" target="_blank" rel="noopener" download>' + ICON.dl + 'Quick Guide</a></div></section>';
   h += labsSection();
   /* leaderboard + my week */
   var B = H.board, top3 = [B[1], B[0], B[2]], cls = ['', 'first', ''], lab = ['2nd', '1st', '3rd'], edge = ['#c9c2b6', '#ffbb00', '#8a6100'];
