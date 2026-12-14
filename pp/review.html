@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Proof Packet Review | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=3">
-<script src="pp-common.js?v=3"></script>
+<link rel="stylesheet" href="pp.css?v=4">
+<script src="pp-common.js?v=4"></script>
 <style>
 .chips .chip{border:0;cursor:default;background:none}
 .qrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
@@ -43,7 +43,7 @@ var STD = {
   cast: ['All four roles have a tool', 'Each "why" is his own reason']
 };
 function start() {
-  var q = new URLSearchParams(location.search); if (q.get('m')) SEL = q.get('m'); if (q.get('tab') === 'challenge') TAB = 'ch'; if (q.get('tab') === 'scores') TAB = 'sc'; if (q.get('tab') === 'tools') TAB = 'tl';
+  var q = new URLSearchParams(location.search); if (q.get('m')) SEL = q.get('m'); if (q.get('tab') === 'challenge') TAB = 'ch'; if (q.get('tab') === 'scores') TAB = 'sc'; if (q.get('tab') === 'tools') TAB = 'tl'; if (q.get('tab') === 'roster') TAB = 'rs';
   K = ppStore('ppK');
   if (!K) return keyView();
   loadList();
@@ -63,6 +63,7 @@ function render() {
   if (TAB === 'ch') { qView(); return; }
   if (TAB === 'sc') { scList(); return; }
   if (TAB === 'tl') { toolsView(); return; }
+  if (TAB === 'rs') { rosterView(); return; }
   var sorted = LIST.slice().sort(function (a, b) { return b.counts.submitted - a.counts.submitted || a.name.localeCompare(b.name); });
   var nav = '<nav class="list"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Participants</h2><button class="btn line" style="height:36px;padding:0 12px" id="rf">Refresh</button></div>' +
     sorted.map(function (m) {
@@ -127,7 +128,8 @@ function rtabs() {
     '<button class="btn" data-rt="pp" style="height:42px;' + (TAB === 'pp' ? on : off) + '">Proof Packets</button>' +
     '<button class="btn" data-rt="ch" style="height:42px;' + (TAB === 'ch' ? on : off) + '">Study Challenge</button>' +
     '<button class="btn" data-rt="sc" style="height:42px;' + (TAB === 'sc' ? on : off) + '">Scorecards</button>' +
-    '<button class="btn" data-rt="tl" style="height:42px;' + (TAB === 'tl' ? on : off) + '">AI Tools Report</button></div>';
+    '<button class="btn" data-rt="tl" style="height:42px;' + (TAB === 'tl' ? on : off) + '">AI Tools Report</button>' +
+    '<button class="btn" data-rt="rs" style="height:42px;' + (TAB === 'rs' ? on : off) + '">Roster</button></div>';
 }
 function bindRtabs() { [].forEach.call(document.querySelectorAll('[data-rt]'), function (b) { b.onclick = function () { TAB = b.getAttribute('data-rt'); render(); }; }); }
 function qView() {
@@ -254,6 +256,30 @@ function toolsView() {
     var h = '<div class="eyebrow">Proof Packet piece 5</div><h1>Which AI tools the men build with</h1><p class="sub">' + r.builds + ' build' + (r.builds === 1 ? '' : 's') + ' from ' + r.men + ' m' + (r.men === 1 ? 'an' : 'en') + ', counted from what each man picked for "Which AI tool did you use?" One build can use several tools. Test and demo accounts are left out.</p>' +
       (r.tools.length ? '<div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">' + r.tools.map(function (t) { return '<div style="display:grid;grid-template-columns:160px 1fr 40px;gap:12px;align-items:center"><b>' + ppEsc(t.tool) + '</b><div class="bar2" style="margin:0;height:14px"><span style="height:14px;width:' + (t.n / max * 100) + '%"></span></div><b style="text-align:right">' + t.n + '</b></div>'; }).join('') + '</div>' : '<div class="notice" style="margin-top:14px">No builds saved yet. The report fills in as men save piece 5.</div>');
     app.querySelector('.panel').innerHTML = h;
+  }).catch(function (e) { app.querySelector('.panel').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+}
+/* ================= Roster ================= */
+function rosterView(msg) {
+  app.innerHTML = rtabs() + '<main><section class="panel" style="flex:1 1 100%"><span class="spin"></span> Loading the roster...</section></main>'; bindRtabs();
+  ppCall('aRoster', [K]).then(function (r) {
+    var live = r.rows.filter(function (x) { return x.active && !x.test; }).length, ed = r.canEdit;
+    var h = '<div class="eyebrow">BMAI hub</div><h1>Roster</h1><p class="sub">' + live + ' men can sign in to the hub. ' + (ed ? 'Add a man and he gets his personal link by email right away. Remove a man and he can no longer sign in, drops off the leaderboard and stops getting emails; his work is kept, and Restore brings him back.' : 'Only the lead facilitator can change the roster.') + '</p>' + (msg || '');
+    if (ed) h += '<form id="raf" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end"><div><label for="rf">First name</label><input id="rf" type="text" required></div><div><label for="rl">Last name</label><input id="rl" type="text"></div><div><label for="re">Email</label><input id="re" type="email" required></div><div><button class="btn gold" type="submit" style="width:100%">Add and Email Link</button></div></form>';
+    h += '<div style="overflow-x:auto;margin-top:18px"><table class="sct" style="width:100%;border-collapse:collapse"><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Progress</th>' + (ed ? '<th></th>' : '') + '</tr></thead><tbody>' +
+      r.rows.map(function (x, i) {
+        var st = !x.active ? '<span class="tag" style="background:#f6dcdc;color:#4a2023">Removed</span>' : x.test ? '<span class="tag" style="background:#eeeae3;color:#545455">Test account</span>' : '<span class="tag" style="background:#d8efe8;color:#0b4f41">Active</span>';
+        return '<tr' + (x.active ? '' : ' style="opacity:.6"') + '><td><b>' + ppEsc((x.first + ' ' + x.last).trim()) + '</b></td><td>' + ppEsc(x.email) + '</td><td>' + st + '</td><td class="muted">' + (x.started ? x.approved + ' of 8 approved | ' + x.checkins + ' check-in' + (x.checkins === 1 ? '' : 's') : 'Not started') + '</td>' +
+          (ed ? '<td style="white-space:nowrap"><button class="btn line" style="height:34px;padding:0 10px;font-size:13px" data-re="' + i + '">Edit Name</button> ' + (x.active ? '<button class="btn line" style="height:34px;padding:0 10px;font-size:13px" data-rl="' + i + '">Email Link</button> <button class="btn ox" style="height:34px;padding:0 10px;font-size:13px" data-rm="' + i + '">Remove</button>' : '<button class="btn teal" style="height:34px;padding:0 10px;font-size:13px" data-rr="' + i + '">Restore</button>') + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+    app.querySelector('.panel').innerHTML = h;
+    var run = function (op, x, first, last, done) { ppCall('aRosterSave', [K, op, first, last, x.email]).then(function () { rosterView('<div class="ok">' + done + '</div>'); }).catch(function (e) { rosterView('<div class="err">' + ppEsc(e.message) + '</div>'); }); };
+    var f = document.getElementById('raf');
+    if (f) f.onsubmit = function (e) { e.preventDefault(); var em = document.getElementById('re').value.trim(); run('add', { email: em }, document.getElementById('rf').value, document.getElementById('rl').value, 'Added. His personal link is on its way to ' + ppEsc(em) + '.'); };
+    var arm = {};
+    [].forEach.call(document.querySelectorAll('[data-re]'), function (b) { b.onclick = function () { var x = r.rows[+b.getAttribute('data-re')], nf = prompt('First name', x.first); if (nf === null) return; var nl = prompt('Last name', x.last); if (nl === null) return; run('edit', x, nf, nl, 'Name updated.'); }; });
+    [].forEach.call(document.querySelectorAll('[data-rl]'), function (b) { b.onclick = function () { var x = r.rows[+b.getAttribute('data-rl')]; b.disabled = true; ppCall('sendLink', [x.email]).then(function () { b.textContent = 'Sent'; }); }; });
+    [].forEach.call(document.querySelectorAll('[data-rm]'), function (b) { b.onclick = function () { var i = b.getAttribute('data-rm'), x = r.rows[+i]; if (!arm[i]) { arm[i] = 1; b.textContent = 'Click again to remove'; setTimeout(function () { arm[i] = 0; b.textContent = 'Remove'; }, 4000); return; } run('remove', x, x.first, x.last, ppEsc(x.first) + ' was removed. Restore brings him back.'); }; });
+    [].forEach.call(document.querySelectorAll('[data-rr]'), function (b) { b.onclick = function () { var x = r.rows[+b.getAttribute('data-rr')]; run('restore', x, x.first, x.last, ppEsc(x.first) + ' is back on the roster.'); }; });
   }).catch(function (e) { app.querySelector('.panel').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
 }
 start();
