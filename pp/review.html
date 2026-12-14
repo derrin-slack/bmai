@@ -23,7 +23,7 @@
 </div></header>
 <div id="app"><div class="center"><span class="spin"></span> Loading...</div></div>
 <script>
-var K = null, LIST = [], SEL = null, MAN = null, DIRTY = {};
+var K = null, LIST = [], SEL = null, MAN = null, DIRTY = {}, TAB = 'pp', QUEUE = [];
 function flush(id, beacon) {
   if (!id || !DIRTY[id]) return; delete DIRTY[id];
   var body = JSON.stringify({ fn: 'aNotify', args: [K, id] });
@@ -42,7 +42,7 @@ var STD = {
   cast: ['All four roles have a tool', 'Each "why" is his own reason']
 };
 function start() {
-  var q = new URLSearchParams(location.search); if (q.get('m')) SEL = q.get('m');
+  var q = new URLSearchParams(location.search); if (q.get('m')) SEL = q.get('m'); if (q.get('tab') === 'challenge') TAB = 'ch';
   K = ppStore('ppK');
   if (!K) return keyView();
   loadList();
@@ -59,13 +59,14 @@ function render() {
   var waiting = LIST.reduce(function (a, m) { return a + m.counts.submitted; }, 0);
   document.getElementById('meta').innerHTML = '<span>' + waiting + (waiting === 1 ? ' piece' : ' pieces') + ' waiting</span> <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppK', null); location.reload(); };
+  if (TAB === 'ch') { qView(); return; }
   var sorted = LIST.slice().sort(function (a, b) { return b.counts.submitted - a.counts.submitted || a.name.localeCompare(b.name); });
   var nav = '<nav class="list"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Participants</h2><button class="btn line" style="height:36px;padding:0 12px" id="rf">Refresh</button></div>' +
     sorted.map(function (m) {
       return '<button class="card' + (SEL === m.id ? ' on' : '') + '" data-id="' + m.id + '"><div style="flex:1;min-width:0"><div class="nm">' + ppEsc(m.name) + (m.built ? ' ★' : '') + '</div><div class="chips" style="margin-top:4px">' +
         chip(m.counts.submitted, 'submitted') + chip(m.counts.changes, 'changes') + chip(m.counts.approved, 'approved') + chip(m.counts.draft, 'draft') + '</div></div></button>';
     }).join('') + '</nav>';
-  app.innerHTML = '<main>' + nav + '<section class="panel" id="panel"><p class="muted">Pick a participant. Men with pieces in review are listed first.</p></section></main>';
+  app.innerHTML = rtabs() + '<main>' + nav + '<section class="panel" id="panel"><p class="muted">Pick a participant. Men with pieces in review are listed first.</p></section></main>'; bindRtabs();
   document.getElementById('rf').onclick = loadList;
   [].forEach.call(app.querySelectorAll('[data-id]'), function (b) { b.onclick = function () { var nx = b.getAttribute('data-id'); if (nx !== SEL) flush(SEL); SEL = nx; openMan(); }; });
   if (SEL) openMan();
@@ -116,6 +117,58 @@ function manView() {
   };
 }
 function refreshCounts() { ppCall('aList', [K]).then(function (l) { LIST = l; var keep = SEL; var p = document.getElementById('panel').innerHTML; render(); SEL = keep; }); }
+
+function rtabs() {
+  var on = 'background:#14110f;color:#ffbb00', off = 'background:#fff;color:#14110f;border:1px solid #e3ded5';
+  return '<div style="max-width:1180px;margin:0 auto;padding:16px 20px 0;display:flex;gap:8px;flex-wrap:wrap">' +
+    '<button class="btn" data-rt="pp" style="height:42px;' + (TAB === 'pp' ? on : off) + '">Proof Packets</button>' +
+    '<button class="btn" data-rt="ch" style="height:42px;' + (TAB === 'ch' ? on : off) + '">Study Challenge</button></div>';
+}
+function bindRtabs() { [].forEach.call(document.querySelectorAll('[data-rt]'), function (b) { b.onclick = function () { TAB = b.getAttribute('data-rt'); render(); }; }); }
+function qView() {
+  app.innerHTML = rtabs() + '<main><section class="panel" style="flex:1 1 100%"><span class="spin"></span> Loading check-ins...</section></main>'; bindRtabs();
+  ppCall('aQueue', [K]).then(function (q) { QUEUE = q; qRender(); }).catch(function (e) { app.querySelector('.panel').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+}
+function qRender() {
+  var clean = QUEUE.filter(function (x) { return !x.flags.length; });
+  var h = '<div class="eyebrow">Study Challenge</div><h1>Check-ins to verify</h1><p class="sub">' + QUEUE.length + ' waiting, ' + clean.length + ' with no flags. Points count on the leaderboard once you verify.</p>';
+  if (clean.length) h += '<div class="row" style="margin-top:12px"><button class="btn teal" id="vall">Verify all ' + clean.length + ' clean check-ins</button><span id="vmsg" class="muted"></span></div>';
+  if (!QUEUE.length) h += '<div class="ok">All caught up. Nothing to verify.</div>';
+  h += QUEUE.map(function (x, i) {
+    var c = x.c, items = [];
+    if (c.rest) items.push('Rest day');
+    else {
+      items.push((c.modules || 0) + ' module' + (c.modules == 1 ? '' : 's'));
+      (c.courses || []).forEach(function (k) { items.push('Finished course: ' + ppEsc(k)); });
+      if (c.lab23) items.push('Lab 2.3'); if (c.lab24) items.push('Lab 2.4'); if (c.gemini) items.push('Gemini lab');
+      if (c.helped) items.push('Helped ' + ppEsc(c.helped)); if (c.cert) items.push('Google certificate' + (c.certLink ? ': <a href="' + ppEsc(c.certLink) + '" target="_blank" rel="noopener">link</a>' : ''));
+    }
+    return '<div class="pc"><div class="row" style="justify-content:space-between"><h3 style="font-size:17px">' + ppEsc(x.name) + ' | ' + x.day.slice(5).replace('-', '/') + '</h3><span class="tag" style="background:#fff3cc;color:#5c4300">+' + (c.points || 0) + ' points</span></div>' +
+      '<div class="ans">' + items.join(' | ') + '</div>' +
+      (c.link ? '<div style="margin-top:6px">Proof link: <a href="' + ppEsc(c.link) + '" target="_blank" rel="noopener">' + ppEsc(c.link) + '</a></div>' : '') +
+      ((c.files || []).length ? '<div class="files">' + c.files.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span><button data-qf="' + i + '|' + f.id + '">Open</button></div>'; }).join('') + '</div>' : '') +
+      (c.takeaway ? '<div style="margin-top:8px"><div class="muted" style="font-weight:700">Takeaway</div><div class="ans">' + ppEsc(c.takeaway) + '</div></div>' : '') +
+      (c.stuck ? '<div style="margin-top:8px"><div class="muted" style="font-weight:700;color:#4a2023">Stuck</div><div class="ans">' + ppEsc(c.stuck) + '</div></div>' : '') +
+      (x.flags.length ? '<div class="err" style="margin-top:10px"><b>Check:</b> ' + x.flags.map(ppEsc).join('; ') + '</div>' : '') +
+      '<label for="qn' + i + '" style="margin-top:10px">Note to him (needed for "Needs a fix")</label><textarea id="qn' + i + '" style="min-height:50px"></textarea>' +
+      '<div class="row" style="margin-top:8px"><button class="btn teal" data-qv="' + i + '|verify">Verify</button><button class="btn ox" data-qv="' + i + '|fix">Needs a fix</button></div></div>';
+  }).join('');
+  app.innerHTML = rtabs() + '<main><section class="panel" style="flex:1 1 100%">' + h + '</section></main>'; bindRtabs();
+  [].forEach.call(document.querySelectorAll('[data-qf]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-qf').split('|'), x = QUEUE[+a[0]]; b.textContent = 'Opening...'; ppCall('aChFile', [K, x.id, a[1]]).then(function (f) { ppDownload(f); b.textContent = 'Open'; }); }; });
+  [].forEach.call(document.querySelectorAll('[data-qv]'), function (b) {
+    b.onclick = function () {
+      var a = b.getAttribute('data-qv').split('|'), x = QUEUE[+a[0]], note = document.getElementById('qn' + a[0]).value.trim();
+      if (a[1] === 'fix' && !note) { document.getElementById('qn' + a[0]).focus(); document.getElementById('qn' + a[0]).style.borderColor = '#4a2023'; return; }
+      b.disabled = true; ppCall('aVerify', [K, x.id, x.day, a[1], note]).then(qView);
+    };
+  });
+  var va = document.getElementById('vall');
+  if (va) va.onclick = function () {
+    va.disabled = true; var list = clean.slice(), n = 0;
+    var next = function () { if (!list.length) { qView(); return; } var x = list.shift(); document.getElementById('vmsg').textContent = 'Verified ' + (++n) + ' of ' + clean.length + '...'; ppCall('aVerify', [K, x.id, x.day, 'verify', '']).then(next); };
+    next();
+  };
+}
 start();
 </script>
 </body>

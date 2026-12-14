@@ -15,13 +15,14 @@
 </div></header>
 <div id="app"><div class="center"><span class="spin"></span> Loading your packet...</div></div>
 <script>
-var T = null, ME = null, CUR = 'build', BUSY = false;
+var T = null, ME = null, CUR = 'build', BUSY = false, VIEW = 'pp';
 var app = document.getElementById('app');
 
 function start() {
   var q = new URLSearchParams(location.search);
   T = q.get('t') || ppStore('ppT');
-  if (q.get('t')) { ppStore('ppT', q.get('t')); history.replaceState(null, '', location.pathname); }
+  if (q.get('v') === 'challenge') VIEW = 'ch';
+  if (q.get('t')) { ppStore('ppT', q.get('t')); history.replaceState(null, '', location.pathname + (VIEW === 'ch' ? '?v=challenge' : '')); }
   if (!T) return signInView();
   load();
 }
@@ -54,6 +55,7 @@ function render() {
   document.getElementById('meta').innerHTML = '<span>' + ppEsc(ME.first + ' ' + ME.last) + '</span><span><span class="bar"><span style="width:' + (n / 8 * 100) + '%"></span></span> ' + n + ' of 8 approved</span><span class="due">Due Sun, Dec 20</span>' +
     ' <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppT', null); location.reload(); };
+  if (VIEW === 'ch') { chView(); return; }
   var nav = '<nav class="list" aria-label="Proof Packet pieces"><h2 style="font-size:18px;margin-bottom:4px">Your 8 pieces</h2>' +
     PP_PIECES.map(function (p, i) {
       var s = PP_STATUS[ME.pieces[p.k].status] || PP_STATUS.todo;
@@ -61,7 +63,7 @@ function render() {
     }).join('') +
     '<button class="card' + (CUR === 'out' ? ' on' : '') + '" data-k="out"><span class="dot" style="background:#14110f;color:#ffbb00">★</span><span class="nm">My finished packet</span><span class="tag" style="background:' + (ME.built ? '#d8efe8;color:#0b4f41">Ready' : '#eeeae3;color:#545455">After 8 approvals') + '</span></button>' +
     '<div class="notice">When all 8 pieces are approved, your Proof Packet PDF, portfolio PDF, slide deck and social posts are made for you.</div></nav>';
-  app.innerHTML = '<main>' + nav + '<section class="panel" id="panel"></section></main>';
+  app.innerHTML = tabs() + '<main>' + nav + '<section class="panel" id="panel"></section></main>'; bindTabs();
   [].forEach.call(app.querySelectorAll('.card'), function (b) { b.onclick = function () { CUR = b.getAttribute('data-k'); render(); window.scrollTo({ top: document.getElementById('panel').offsetTop - 10, behavior: 'smooth' }); }; });
   if (CUR === 'out') outView(); else pieceView();
 }
@@ -158,6 +160,104 @@ function outView() {
   var sh = document.getElementById('sh'); if (sh) sh.onclick = function () { ppCall('share', [T, true]).then(function (s) { ME.share = s; render(); }); };
   var st = document.getElementById('st'); if (st) st.onclick = function () { ppCall('share', [T, false]).then(function () { ME.share = null; render(); }); };
   [].forEach.call(document.querySelectorAll('[data-copy]'), function (b) { b.onclick = function () { navigator.clipboard.writeText(document.getElementById(b.getAttribute('data-copy')).textContent); b.textContent = 'Copied'; }; });
+}
+
+function tabs() {
+  var on = 'background:#14110f;color:#ffbb00', off = 'background:#fff;color:#14110f;border:1px solid #e3ded5';
+  return '<div style="max-width:1180px;margin:0 auto;padding:16px 20px 0;display:flex;gap:8px;flex-wrap:wrap">' +
+    '<button class="btn" data-tab="pp" style="height:42px;' + (VIEW === 'pp' ? on : off) + '">My Proof Packet</button>' +
+    '<button class="btn" data-tab="ch" style="height:42px;' + (VIEW === 'ch' ? on : off) + '">Study Challenge</button></div>';
+}
+function bindTabs() {
+  [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.onclick = function () { VIEW = b.getAttribute('data-tab'); history.replaceState(null, '', location.pathname + (VIEW === 'ch' ? '?v=challenge' : '')); render(); }; });
+}
+var CH = null, BOARD = null, CHFILES = [];
+function chView() {
+  app.innerHTML = tabs() + '<main><section class="panel" style="flex:1 1 100%"><span class="spin"></span> Loading the Study Challenge...</section></main>'; bindTabs();
+  Promise.all([ppCall('chMe', [T]), ppCall('board', [T])]).then(function (r) { CH = r[0]; BOARD = r[1]; CHFILES = (CH.mine && CH.mine.files) || []; chRender(); })
+    .catch(function (e) { app.querySelector('.panel').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+}
+function chLeft() {
+  var ms = CH.end - Date.now(); if (ms <= 0) return 'Closed';
+  var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5);
+  return (d ? d + 'd ' : '') + h + 'h left';
+}
+function chRender() {
+  var t = CH.totals, me = BOARD.filter(function (x) { return x.me; })[0] || { rank: '-' };
+  var stat = function (n, l) { return '<div class="card" style="cursor:default;flex:1 1 140px;flex-direction:column;align-items:flex-start;gap:2px"><span style="font-family:Archivo,Arial,sans-serif;font-size:26px;font-weight:800;color:#0f6b58">' + n + '</span><span class="muted">' + l + '</span></div>'; };
+  var h = '<div style="flex:1 1 100%;display:flex;gap:10px;flex-wrap:wrap">' + stat(t.verified, 'verified points') + stat('+' + t.pending, 'waiting to verify') + stat('#' + me.rank, 'your rank') + stat(t.streak + (t.streak === 1 ? ' day' : ' days'), 'streak') + stat(t.courses + ' of 8', 'Google courses') + stat(chLeft(), 'ends Sat 9:30 AM') + '</div>';
+  h += '<section class="panel" id="chform" style="flex:999 1 560px"></section>';
+  h += '<nav class="list" style="flex:1 1 320px"><h2 style="font-size:18px">Leaderboard</h2><div class="muted" style="margin-bottom:4px">Verified points. Updates every night after check-ins are verified.</div>' + chBoardHtml() + chRules() + '</nav>';
+  app.innerHTML = tabs() + '<main>' + h + '</main>'; bindTabs();
+  chForm();
+}
+function chBoardHtml() {
+  var top = BOARD.slice(0, 10), me = BOARD.filter(function (x) { return x.me; })[0];
+  var col = ['#ffbb00', '#45c4a8', '#c9c2b6'];
+  var rows = top.map(function (x, i) {
+    var dot = i < 3 && x.points > 0 ? 'background:' + col[i] + ';color:#14110f' : 'background:#eeeae3;color:#545455';
+    return '<div class="card" style="cursor:default' + (x.me ? ';background:#e7f4f0;border-color:#0f6b58' : '') + '"><span class="dot" style="' + dot + '">' + x.rank + '</span><span class="nm">' + ppEsc(x.name) + (x.me ? ' (you)' : '') + '<span class="muted" style="display:block;font-weight:400">' + x.courses + ' of 8 courses' + (x.streak > 1 ? ' | ' + x.streak + '-day streak' : '') + '</span></span><span class="tag" style="background:#14110f;color:#ffbb00">' + x.points + '</span></div>';
+  }).join('');
+  if (me && top.indexOf(me) < 0) rows += '<div class="muted" style="text-align:center">...</div><div class="card" style="cursor:default;background:#e7f4f0;border-color:#0f6b58"><span class="dot" style="background:#eeeae3;color:#545455">' + me.rank + '</span><span class="nm">' + ppEsc(me.name) + ' (you)</span><span class="tag" style="background:#14110f;color:#ffbb00">' + me.points + '</span></div>';
+  return rows;
+}
+function chRules() {
+  var r = [['Daily check-in with proof', '10'], ['Each module finished', '10'], ['Each Google course finished', '50'], ['Gemini lab with a takeaway', '15'], ['Lab 2.3 and Lab 2.4', '40 each'], ['Each Proof Packet piece approved', '30'], ['3-day streak', '+25'], ['5-day streak', '+50'], ['Helping a brother get unstuck', '10 (up to 3)'], ['Full Google certificate by Sat 9:30 AM', '+150']];
+  return '<details class="card" style="display:block;cursor:pointer"><summary style="font-weight:700">How points work</summary><table style="width:100%;margin-top:8px;font-size:14px">' + r.map(function (x) { return '<tr><td style="padding:4px 0">' + x[0] + '</td><td style="text-align:right;font-weight:700">' + x[1] + '</td></tr>'; }).join('') + '</table><p class="muted" style="margin:8px 0 0">One rest day a week keeps your streak alive. Points count once a facilitator verifies your check-in.</p></details>';
+}
+function chForm(edit) {
+  var P = document.getElementById('chform'), c = CH.mine;
+  var week = Object.keys(CH.days).sort().map(function (d) { var x = CH.days[d], s = x.status === 'verified' ? ['#0f6b58', '#fff', 'Verified'] : x.status === 'rejected' ? ['#4a2023', '#fff', 'Needs a fix'] : x.rest ? ['#eeeae3', '#545455', 'Rest day'] : ['#ffbb00', '#14110f', 'Waiting']; return '<span class="tag" style="background:' + s[0] + ';color:' + s[1] + '">' + d.slice(5).replace('-', '/') + ' ' + s[2] + (x.points ? ' +' + x.points : '') + '</span>'; }).join(' ');
+  var head = '<div class="eyebrow">Today, ' + new Date(CH.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + ' | Due by 8 PM</div>';
+  if (CH.end < Date.now()) { P.innerHTML = head + '<h1>The challenge is closed</h1><p class="sub">Final standings are on the leaderboard. See you Saturday.</p>'; return; }
+  if (c && c.status && c.status !== 'draft' && !edit) {
+    var st = c.status === 'verified' ? 'Verified' : c.status === 'rejected' ? 'Needs a fix' : 'Waiting for a facilitator to verify';
+    P.innerHTML = head + '<h1>You checked in today.</h1><p class="sub"><b>' + st + '</b>' + (c.points ? ' | +' + c.points + ' points' : '') + '</p>' + (c.note ? '<div class="note"><b>Facilitator note:</b> ' + ppEsc(c.note) + '</div>' : '') +
+      (c.status !== 'verified' ? '<div class="row" style="margin-top:14px"><button class="btn line" id="ed">Edit today\'s check-in</button></div>' : '') +
+      '<div class="sec"><label>My week</label><div class="row" style="margin-top:6px">' + (week || '<span class="muted">No check-ins yet.</span>') + '</div></div>';
+    var ed = document.getElementById('ed'); if (ed) ed.onclick = function () { chForm(true); };
+    return;
+  }
+  var v = c || {}, ck = function (id, on, label) { return '<label style="display:flex;gap:10px;align-items:center;font-weight:600;min-height:40px"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + ' style="width:22px;height:22px"> ' + label + '</label>'; };
+  var h = head + '<h1>Daily check-in</h1><p class="sub">Tell us what you finished today and show the proof. Takes 2 minutes.</p>';
+  h += '<div class="sec" style="margin-top:14px">' + ck('rest', v.rest, 'Today is my rest day (one per week keeps your streak)') + '</div>';
+  h += '<div id="work"><div class="grid"><div><label for="mods">Modules I finished today</label><input id="mods" type="text" inputmode="numeric" value="' + (v.modules || '') + '" placeholder="0"></div>' +
+    '<div><label for="help">I helped a brother get unstuck (his first name)</label><input id="help" type="text" value="' + ppEsc(v.helped || '') + '"></div></div>';
+  h += '<label style="margin-top:16px">Google courses I finished today</label><div class="row" style="margin-top:6px">' + CH.courses.map(function (x, i) { var on = (v.courses || []).indexOf(x) >= 0; return '<label class="chip" style="display:inline-flex;gap:6px;align-items:center;border:1px solid #cfc8bc;border-radius:999px;padding:8px 12px;font-size:14px;background:#fff"><input type="checkbox" data-course="' + ppEsc(x) + '"' + (on ? ' checked' : '') + '> ' + (i + 1) + '. ' + ppEsc(x) + '</label>'; }).join('') + '</div>';
+  h += '<label style="margin-top:16px">Labs I finished today</label>' + ck('l23', v.lab23, 'Lab 2.3') + ck('l24', v.lab24, 'Lab 2.4') + ck('gem', v.gemini, 'A Gemini lab');
+  h += ck('cert', v.cert, 'I earned my Google AI Professional Certificate') + '<div id="certrow" style="display:' + (v.cert ? 'block' : 'none') + '"><label for="certl">Certificate link</label><input id="certl" type="url" value="' + ppEsc(v.certLink || '') + '"></div>';
+  h += '<div class="sec"><label for="lnk">Proof: a link (Coursera progress, a screenshot link, your work)</label><input id="lnk" type="url" value="' + ppEsc(v.link || '') + '" placeholder="https://">' +
+    '<div class="files" id="chfiles">' + CHFILES.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span></div>'; }).join('') + '</div>' +
+    '<label class="drop" style="margin-top:8px" for="chup">Or add a photo, document or short video<input id="chup" type="file" multiple style="display:none"></label><div id="chupmsg"></div></div>';
+  h += '<div class="grid"><div class="full"><label for="take">My takeaway today (one line)</label><textarea id="take" style="min-height:64px">' + ppEsc(v.takeaway || '') + '</textarea></div>' +
+    '<div class="full"><label for="stuck">Stuck on anything? (optional, a facilitator will see it tonight)</label><textarea id="stuck" style="min-height:56px">' + ppEsc(v.stuck || '') + '</textarea></div></div></div>';
+  h += '<div class="row" style="margin-top:18px"><button class="btn gold" id="chsub">Submit my check-in</button><span id="chmsg" class="muted"></span></div>';
+  P.innerHTML = h;
+  var rest = document.getElementById('rest'), work = document.getElementById('work');
+  var sync = function () { work.style.opacity = rest.checked ? .4 : 1; work.style.pointerEvents = rest.checked ? 'none' : 'auto'; }; rest.onchange = sync; sync();
+  document.getElementById('cert').onchange = function () { document.getElementById('certrow').style.display = this.checked ? 'block' : 'none'; };
+  document.getElementById('chup').onchange = function () {
+    var list = [].slice.call(this.files), box = document.getElementById('chupmsg');
+    var next = function () {
+      if (!list.length) { box.innerHTML = ''; return; }
+      var f = list.shift(); if (f.size > 25 * 1024 * 1024) { box.innerHTML = '<div class="err">' + ppEsc(f.name) + ' is over 25 MB. Paste a link instead.</div>'; return next(); }
+      box.innerHTML = '<p class="muted"><span class="spin"></span> Uploading ' + ppEsc(f.name) + '...</p>';
+      shrink(f).then(function (g) { var r = new FileReader(); r.onload = function () { ppCall('uploadProof', [T, g.name, g.type, String(r.result).split(',')[1]]).then(function (rec) { CHFILES.push(rec); document.getElementById('chfiles').innerHTML += '<div class="file"><span>' + ppEsc(rec.name) + '</span></div>'; next(); }).catch(function (e) { box.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; }); }; r.readAsDataURL(g); });
+    }; next();
+  };
+  document.getElementById('chsub').onclick = function () {
+    var b = this, msg = document.getElementById('chmsg'), isRest = rest.checked;
+    var data = { rest: isRest, modules: document.getElementById('mods').value, helped: document.getElementById('help').value.trim(),
+      courses: [].map.call(document.querySelectorAll('[data-course]:checked'), function (x) { return x.getAttribute('data-course'); }),
+      lab23: document.getElementById('l23').checked, lab24: document.getElementById('l24').checked, gemini: document.getElementById('gem').checked,
+      cert: document.getElementById('cert').checked, certLink: document.getElementById('certl').value.trim(),
+      link: document.getElementById('lnk').value.trim(), takeaway: document.getElementById('take').value.trim(), stuck: document.getElementById('stuck').value.trim() };
+    if (!isRest && !data.link && !CHFILES.length) { msg.innerHTML = '<span style="color:#4a2023">Add a link or a file as proof first.</span>'; return; }
+    if (!isRest && data.takeaway.length < 5) { msg.innerHTML = '<span style="color:#4a2023">Add your one-line takeaway first.</span>'; return; }
+    b.disabled = true; msg.innerHTML = '<span class="spin"></span> Saving...';
+    ppCall('checkin', [T, data]).then(function (r) { CH = r; return ppCall('board', [T]); }).then(function (bd) { BOARD = bd; chRender(); })
+      .catch(function (e) { b.disabled = false; msg.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; });
+  };
 }
 start();
 </script>
