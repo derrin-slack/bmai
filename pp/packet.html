@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Proof Packet | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=1">
-<script src="pp-common.js?v=1"></script>
+<link rel="stylesheet" href="pp.css?v=2">
+<script src="pp-common.js?v=2"></script>
 </head>
 <body>
 <header class="hdr"><div class="in">
@@ -28,13 +28,20 @@ function start() {
 function load() {
   ppCall('me', [T]).then(function (m) { ME = m; render(); }).catch(function (e) { ppStore('ppT', null); T = null; signInView(e.message); });
 }
-function signInView(msg) {
+function signInView(msg, ok) {
   document.getElementById('meta').innerHTML = '';
-  app.innerHTML = '<div class="center"><div class="eyebrow">Black Men in AI | Track B</div><h1 style="font-size:26px;margin:6px 0 4px">Sign in to your Proof Packet</h1>' +
-    '<p class="muted">Use the personal link in your email from your facilitator, or sign in with your email and 6-digit code.</p>' +
-    '<form id="si" class="grid" style="grid-template-columns:1fr"><div><label for="em">Email</label><input id="em" type="email" autocomplete="email" required></div>' +
+  app.innerHTML = '<div class="center"><div class="eyebrow">Black Men in AI | Track B</div><h1 style="font-size:26px;margin:6px 0 4px">Open your Proof Packet</h1>' +
+    '<p class="muted">Enter the email you used for Black Men in AI. We will send your personal link right away.</p>' +
+    '<form id="gl" class="grid" style="grid-template-columns:1fr;margin-top:10px"><div><label for="ge">Your email</label><input id="ge" type="email" autocomplete="email" required></div>' +
+    '<button class="btn gold" type="submit" id="gb">Email me my link</button></form>' +
+    (msg ? '<div class="' + (ok ? 'ok' : 'err') + '">' + ppEsc(msg) + '</div>' : '') +
+    '<div class="sec"><p class="muted" style="margin:0 0 8px"><b>Already have your code?</b> Sign in here.</p><form id="si" class="grid" style="grid-template-columns:1fr;margin-top:0"><div><label for="em">Email</label><input id="em" type="email" autocomplete="email" required></div>' +
     '<div><label for="cd">6-digit code</label><input id="cd" type="text" inputmode="numeric" maxlength="6" required></div>' +
-    '<button class="btn gold" type="submit">Sign in</button></form>' + (msg ? '<div class="err">' + ppEsc(msg) + '</div>' : '') + '</div>';
+    '<button class="btn line" type="submit">Sign in</button></form></div></div>';
+  document.getElementById('gl').onsubmit = function (ev) {
+    ev.preventDefault(); var b = document.getElementById('gb'); b.disabled = true; b.textContent = 'Sending...';
+    ppCall('sendLink', [document.getElementById('ge').value]).then(function (m) { signInView(m, true); }).catch(function (e) { signInView(e.message); });
+  };
   document.getElementById('si').onsubmit = function (ev) {
     ev.preventDefault();
     ppCall('signIn', [document.getElementById('em').value, document.getElementById('cd').value])
