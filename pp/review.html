@@ -72,7 +72,7 @@ function manView() {
   var P = document.getElementById('panel'), m = MAN, all = PP_PIECES.every(function (p) { return m.pieces[p.k] && m.pieces[p.k].status === 'approved'; });
   var h = '<div class="eyebrow">Proof Packet</div><h1>' + ppEsc(m.first + ' ' + m.last) + '</h1>';
   h += '<div class="row" style="margin-top:12px">' + (m.built ? '<span class="ok" style="margin:0">Packet built ' + new Date(m.built.at).toLocaleString() + '</span>' : '') +
-    '<button class="btn ' + (all ? 'gold' : 'line') + '" id="bd"' + (all ? '' : ' disabled title="Approve all 8 pieces first"') + '>' + (m.built ? 'Rebuild packet' : 'Build packet') + '</button><span id="bmsg" class="muted"></span></div>';
+    '<button class="btn ' + (all ? 'gold' : 'line') + '" id="bd"' + (all ? '' : ' disabled title="Approve all 8 pieces first"') + '>' + (m.built ? 'Rebuild packet' : 'Build packet') + '</button><button class="btn ox" id="rs">Reset packet</button><span id="bmsg" class="muted"></span></div>';
   PP_PIECES.forEach(function (p, i) {
     var d = m.pieces[p.k] || { f: {}, files: [], status: 'todo', note: '' }, s = PP_STATUS[d.status];
     h += '<div class="pc"><div class="row" style="justify-content:space-between"><h3 style="font-size:17px">' + (i + 1) + '. ' + p.name + '</h3><span class="tag" style="background:' + s[1] + ';color:' + s[2] + '">' + s[0] + '</span></div>';
@@ -94,6 +94,11 @@ function manView() {
       ppCall('aReview', [K, SEL, k, dec, note]).then(function (p) { MAN.pieces[k] = p; refreshCounts(); manView(); });
     };
   });
+  var rs = document.getElementById('rs'), armed = false;
+  rs.onclick = function () {
+    if (!armed) { armed = true; rs.textContent = 'Click again to erase'; setTimeout(function () { armed = false; rs.textContent = 'Reset packet'; }, 4000); return; }
+    rs.disabled = true; ppCall('aReset', [K, SEL]).then(function () { refreshCounts(); openMan(); });
+  };
   var bd = document.getElementById('bd');
   bd.onclick = function () {
     bd.disabled = true; document.getElementById('bmsg').innerHTML = '<span class="spin"></span> Building PDFs and posts, about 20 seconds...';
