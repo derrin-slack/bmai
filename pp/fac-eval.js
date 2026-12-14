@@ -1,5 +1,6 @@
 /* Facilitator Hub: User Reviews QR codes, Release Notes, Insights and credential issuing.
    Loaded by review.html after its own script; uses its globals (app, K, WHO, DB, TAB, rtabs, bindRtabs). */
+function evErr(e) { return /unknown/i.test(e.message) ? '<div class="dbcard"><h2 class="dbh2">Almost ready</h2><p style="margin:0">This tab switches on as soon as the one-time Google permission for the hub is finished. Everything else in the hub works as usual.</p></div>' : '<div class="err">' + ppEsc(e.message) + '</div>'; }
 var EVS = { rn: null, rnn: null, rnroom: null, rnd: null, rnTimer: null, ins: null, scope: 'all' };
 
 function evQrSvg(url, px) {
@@ -74,7 +75,7 @@ function rnView() {
     if (!EVS.rnn) { var due = l.days.filter(function (d) { return d.status === 'due' || d.status === 'late' || d.status === 'draft'; })[0] || l.days.filter(function (d) { return d.status === 'optional'; }).slice(-1)[0], held = l.days.filter(function (d) { return d.held; }); EVS.rnn = (due || held[held.length - 1] || l.days[0]).n; }
     if (!EVS.rnroom) EVS.rnroom = l.myRoom;
     rnLoad();
-  }).catch(function (e) { app.querySelector('.dbw').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+  }).catch(function (e) { app.querySelector('.dbw').innerHTML = evErr(e); });
 }
 function rnLoad() {
   ppCall('aRnGet', [K, EVS.rnn, EVS.rnroom]).then(function (g) {
@@ -84,7 +85,7 @@ function rnLoad() {
       barriers: n.barriers || [], eRoom: n.eRoom == null ? '' : n.eRoom, eOwn: n.eOwn == null ? '' : n.eOwn, themes: n.themes || [], themeOther: n.themeOther || '', follow: n.follow || [], followOther: n.followOther || '', access: n.access || [],
       checkOn: n.checkOn || '', moment: n.moment || '', diff: n.diff || '', nextFac: n.nextFac || '' };
     rnRender();
-  }).catch(function (e) { app.querySelector('.dbw').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+  }).catch(function (e) { app.querySelector('.dbw').innerHTML = evErr(e); });
 }
 function rnScale(key, lo, hi, cur, lab) {
   var h = '<div class="rnscale" role="group" aria-label="' + ppEsc(lab || key) + '">';
@@ -156,7 +157,7 @@ function rnRender(msg) {
 /* ---------- Insights ---------- */
 function inView() {
   app.innerHTML = rtabs() + '<div class="dbw"><div class="center"><span class="spin"></span> Loading insights...</div></div>'; bindRtabs();
-  ppCall('aInsights', [K, EVS.scope]).then(function (r) { EVS.ins = r; inRender(); }).catch(function (e) { app.querySelector('.dbw').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+  ppCall('aInsights', [K, EVS.scope]).then(function (r) { EVS.ins = r; inRender(); }).catch(function (e) { app.querySelector('.dbw').innerHTML = evErr(e); });
 }
 function inSigned(v) { return v == null ? 'n/a' : (v > 0 ? '+' + v : String(v)); }
 function inList(items, empty, max) { items = (items || []).slice(0, max || 8); return items.length ? '<ul class="inl">' + items.map(function (x) { return '<li><span>' + ppEsc(x.k) + '</span><b>' + x.n + '</b></li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:0">' + empty + '</p>'; }

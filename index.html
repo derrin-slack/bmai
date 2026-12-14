@@ -105,6 +105,7 @@ textarea{min-height:120px;resize:vertical}
         document.getElementById('sdone').onclick = close;
       }).catch(function (er) {
         if (T && /link|sign|recogn/i.test(er.message)) { ppStore('ppT', null); T = null; b.disabled = false; msg.innerHTML = '<span class="err">Please add your name and email, then send again.</span>'; return open(); }
+        if (/unknown/i.test(er.message)) { b.disabled = false; msg.innerHTML = '<span class="err">This form switches on shortly. For now, open My Proof Packet and tap Ask a Question there.</span>'; return; }
         b.disabled = false; msg.innerHTML = '<span class="err">' + ppEsc(er.message) + '</span>';
       });
     };
