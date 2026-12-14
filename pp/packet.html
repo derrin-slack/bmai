@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My BMAI Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=3">
-<script src="pp-common.js?v=3"></script>
+<link rel="stylesheet" href="pp.css?v=4">
+<script src="pp-common.js?v=4"></script>
 </head>
 <body>
 <header class="hdr"><div class="in">
@@ -66,8 +66,8 @@ function signInView(msg, ok) {
 function counts() { var n = 0; PP_PIECES.forEach(function (p) { if (ME.pieces[p.k].status === 'approved') n++; }); return n; }
 function render() {
   var n = counts();
-  document.getElementById('meta').innerHTML = '<span>' + ppEsc(ME.first + ' ' + ME.last) + '</span>' +
-    (VIEW === 'pp' ? '<span><span class="bar"><span style="width:' + (n / 8 * 100) + '%"></span></span> ' + n + ' of 8 approved</span><span class="due">Due Sun, Dec 20</span>' : '') +
+  document.getElementById('meta').innerHTML = '<span class="mn">' + ppEsc(ME.first + ' ' + ME.last) + '</span>' +
+    (VIEW === 'pp' ? '<span class="mp"><span class="bar"><span style="width:' + (n / 8 * 100) + '%"></span></span> ' + n + ' of 8 approved</span><span class="due">Due Sun, Dec 20</span>' : '') +
     ' <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppT', null); location.reload(); };
   var f = { ch: chView, ck: ckView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); } }[VIEW];
@@ -77,12 +77,14 @@ function tabbar() {
   var locked = !ME.built;
   var t = [['ch', 'Study Challenge'], ['ck', 'Daily Check-In'], ['sc', 'Self-Check'], ['pp', 'Proof Packet'], ['my', 'Make It Yours']];
   var cur = VIEW.indexOf('lab') === 0 ? 'ch' : VIEW;
-  return '<div class="tabbar"><nav class="tabs" aria-label="Hub sections">' + t.map(function (x) {
+  var res = '<a class="rbtn" href="' + ROADMAP + '" target="_blank" rel="noopener" download>' + ICON.dl + 'Road Map</a><a class="rbtn" href="' + CHECKLIST + '" target="_blank" rel="noopener" download>' + ICON.dl + 'Checklist</a><button class="rbtn help" data-help="1">' + ICON.help + 'Get Help</button>';
+  return '<div class="tabwrap" id="tabwrap"><div class="tabbar"><nav class="tabs" id="tabs" aria-label="Hub sections">' + t.map(function (x) {
     var lk = x[0] === 'my' && locked;
     return '<button class="tab' + (cur === x[0] ? ' on' : '') + (lk ? ' lock' : '') + '" data-tab="' + x[0] + '"' + (cur === x[0] ? ' aria-current="page"' : '') + '>' + (lk ? ICON.lock : '') + x[1] + '</button>';
-  }).join('') + '</nav><div class="res"><a class="rbtn" href="' + ROADMAP + '" target="_blank" rel="noopener" download>' + ICON.dl + 'Road Map</a><a class="rbtn" href="' + CHECKLIST + '" target="_blank" rel="noopener" download>' + ICON.dl + 'Checklist</a><button class="rbtn help" data-help="1">' + ICON.help + 'Get Help</button></div></div>';
+  }).join('') + '</nav><div class="res">' + res + '</div></div></div><div class="res res2">' + res + '</div>';
 }
 function bindShell() {
+  setHH(); var tb = document.getElementById('tabs'), on = tb && tb.querySelector('.tab.on'); if (on && tb.scrollWidth > tb.clientWidth) tb.scrollLeft = on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2;
   [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.onclick = function () { go(b.getAttribute('data-tab')); }; });
   [].forEach.call(document.querySelectorAll('[data-help]'), function (b) { b.onclick = function () { supportOpen(); }; });
   [].forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.onclick = function (e) { e.preventDefault(); var a = b.getAttribute('data-go').split(':'); go(a[0], a[1]); }; });
@@ -339,7 +341,7 @@ function ppView() {
     }).join('') +
     '<div class="notice">When all 8 pieces are approved, Make It Yours unlocks: your Proof Packet PDF, portfolio PDF, slide deck and social posts are made for you.</div>' + supCard() + '</nav>';
   app.innerHTML = tabbar() + '<main>' + nav + '<section class="panel" id="panel"></section></main>'; bindShell();
-  [].forEach.call(app.querySelectorAll('.card[data-k]'), function (b) { b.onclick = function () { CUR = b.getAttribute('data-k'); ppView(); window.scrollTo({ top: document.getElementById('panel').offsetTop - 10, behavior: 'smooth' }); }; });
+  [].forEach.call(app.querySelectorAll('.card[data-k]'), function (b) { b.onclick = function () { CUR = b.getAttribute('data-k'); ppView(); document.getElementById('panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
   pieceView();
 }
 function linkHref(u) { return u.charAt(0) === '?' ? location.pathname + u : u; }
@@ -431,7 +433,7 @@ function moveBuild(from, to) {
 var ROLES = [['The All-Rounder', 'First drafts and general questions'], ['The Editor', 'Long writing, tone, thinking it through'], ['The Researcher', 'Quick facts and sources'], ['The Office Assistant', 'Word, Outlook and Teams']];
 function castForm(d, dis) {
   var f = d.f || {};
-  return '<datalist id="toollist">' + PP_TOOLS.map(function (t) { return '<option value="' + t + '">'; }).join('') + '</datalist><form id="pf" style="margin-top:14px"><div class="castrow" style="padding-top:0"><span class="muted" style="font-weight:700">Role</span><span class="muted" style="font-weight:700">My tool</span><span class="muted" style="font-weight:700">Why I chose it</span></div>' +
+  return '<datalist id="toollist">' + PP_TOOLS.map(function (t) { return '<option value="' + t + '">'; }).join('') + '</datalist><form id="pf" style="margin-top:14px"><div class="castrow casthead" style="padding-top:0"><span class="muted" style="font-weight:700">Role</span><span class="muted" style="font-weight:700">My tool</span><span class="muted" style="font-weight:700">Why I chose it</span></div>' +
     ROLES.map(function (r, i) {
       var n = i + 1;
       return '<div class="castrow"><div class="role">' + r[0] + '<small>' + r[1] + '</small></div><div><label for="f_t' + n + '">My tool</label><input id="f_t' + n + '" name="t' + n + '" type="text" list="toollist" aria-label="' + r[0] + ': my tool" value="' + ppEsc(f['t' + n] || '') + '"' + dis + '></div><div><label for="f_w' + n + '">Why I chose it</label><input id="f_w' + n + '" name="w' + n + '" type="text" aria-label="' + r[0] + ': why I chose it" value="' + ppEsc(f['w' + n] || '') + '"' + dis + '></div></div>';
@@ -605,6 +607,9 @@ function labBind() {
     }; next();
   };
 }
+function setHH() { var h = document.querySelector('.hdr'), w = document.getElementById('tabwrap'); document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); document.documentElement.style.setProperty('--sh', (h.offsetHeight + (w ? w.offsetHeight : 0) + 12) + 'px'); }
+window.addEventListener('resize', setHH);
+window.addEventListener('scroll', function () { var w = document.getElementById('tabwrap'); if (w) w.classList.toggle('stuck', window.scrollY > 4); }, { passive: true });
 start();
 </script>
 </body>

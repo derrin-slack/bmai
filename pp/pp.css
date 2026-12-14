@@ -2,7 +2,7 @@
 body{margin:0;background-color:#ebe6dd;background-image:repeating-linear-gradient(135deg,rgba(20,17,15,.028) 0 1px,transparent 1px 22px),linear-gradient(rgba(15,107,88,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(15,107,88,.035) 1px,transparent 1px),radial-gradient(1200px 600px at 85% -10%,rgba(69,196,168,.10),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(255,187,0,.08),transparent 60%);background-size:auto,48px 48px,48px 48px,auto,auto;background-attachment:fixed;color:#14110f;font-family:'Public Sans',Calibri,Arial,sans-serif;font-size:15px;line-height:1.45}
 a{color:#0f6b58}a:hover{color:#14110f}
 h1,h2,h3{font-family:Archivo,Arial,sans-serif;margin:0}
-.hdr{background:#14110f;color:#f7f5f1;border-bottom:5px solid #ffbb00}
+.hdr{position:sticky;top:0;z-index:41;background:#14110f;color:#f7f5f1;border-bottom:5px solid #ffbb00}
 .hdr .in{max-width:1180px;margin:0 auto;padding:14px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:14px}.brand img{width:92px;height:22px;display:block}.brand b{font-family:Archivo,Arial,sans-serif;font-size:18px}
 .meta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:14px;color:#e9e4da}
@@ -48,7 +48,7 @@ input:disabled,textarea:disabled{background:#f5f3ef;color:#3a3530}
 
 /* ---- hub additions, Dec 14 ---- */
 .panel,.box{box-shadow:0 1px 2px rgba(20,17,15,.05),0 8px 24px -12px rgba(20,17,15,.12)}
-.tabbar{max-width:1180px;margin:0 auto;padding:16px 20px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tabbar{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 .tab{height:42px;padding:0 16px;border-radius:8px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:#fff;color:#14110f;border:1px solid #d9d3c7;display:inline-flex;align-items:center;gap:6px}
 .tab.on{background:#14110f;color:#ffbb00;border-color:#14110f}
@@ -155,3 +155,28 @@ select{display:block;width:100%;margin-top:5px;border:1px solid #cfc8bc;border-r
 .char p{margin:8px 0 0;font-size:14px;line-height:20px}
 .prompt{background:#14110f;color:#f7f5f1;border-radius:10px;padding:14px 16px;font-size:14px;line-height:21px;white-space:pre-wrap;margin-top:10px}
 .bar2{height:10px;background:#eeeae3;border-radius:999px;overflow:hidden;margin-top:6px}.bar2 span{display:block;height:10px;background:#45c4a8}
+
+/* ---- sticky header and tabs, Dec 14 ---- */
+.tabwrap{position:sticky;top:var(--hh,62px);z-index:40;background:rgba(235,230,221,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid transparent;transition:box-shadow .2s,border-color .2s}
+.tabwrap.stuck{border-bottom-color:rgba(20,17,15,.08);box-shadow:0 6px 18px -10px rgba(20,17,15,.35)}
+.res2{display:none}
+.wrap{padding-top:16px}main{padding-top:16px}
+.panel,.box,section,[id]{scroll-margin-top:var(--sh,140px)}
+@media (max-width:760px){
+  .hdr .in{padding:10px 14px;flex-wrap:nowrap;gap:10px}
+  .brand{gap:10px;min-width:0}.brand img{width:74px;height:18px}.brand b{font-size:15px;white-space:nowrap}
+  .meta{flex-wrap:nowrap;gap:10px;font-size:13px}.meta .mn,.meta .due,.meta .bar{display:none}.meta .mp{white-space:nowrap}
+  .tabbar{padding:8px 0}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:0 14px;scroll-padding:0 14px;width:100%}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .casthead{display:none}
+  .tab{flex:none;height:40px;padding:0 13px}
+  .tabbar>.res{display:none}
+  .res2{display:flex;gap:8px;padding:12px 14px 0}
+  .res2 .rbtn{flex:1 1 0;justify-content:center;padding:0 6px;font-size:13px;gap:5px;height:40px}
+  .wrap{padding:14px 14px 50px;gap:16px}main{padding:14px 14px 50px;gap:16px}
+  .box,.panel{padding:18px 16px}.myweek{padding:18px 16px}
+  .hero{padding:20px 18px}.hero p{font-size:15px}
+  .ckhead{margin:-18px -16px 16px;padding:16px}
+}
