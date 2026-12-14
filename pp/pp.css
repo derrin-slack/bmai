@@ -202,3 +202,23 @@ select{display:block;width:100%;margin-top:5px;border:1px solid #cfc8bc;border-r
 .tback{background:#fff;font-weight:700}.tnext{background:#ffbb00}
 .tcard.sheet{left:0!important;right:0;bottom:0;top:auto!important;width:auto!important;border-radius:18px 18px 0 0;padding:20px 20px 28px}
 .tcard.sheet .tbtns{flex-direction:column-reverse;align-items:stretch}.tcard.sheet .tr{width:100%}.tcard.sheet .tback{flex:1}.tcard.sheet .tnext{flex:2}.tcard.sheet .tskip{align-self:center}
+
+/* Academy card + Cohort Directory */
+.acad{display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:#f5f3ef;border:1px solid #e3ded5;border-left:6px solid #ffbb00;border-radius:12px;padding:14px 20px}
+.acad .art{background:#fff3cc;border-radius:10px;width:140px;height:96px;display:flex;align-items:center;justify-content:center;flex:none;background-image:repeating-linear-gradient(135deg,rgba(20,17,15,.06) 0 1px,transparent 1px 16px)}
+.acad .bd{flex:1 1 300px}.acad h3{font-size:20px;margin:4px 0 4px}.acad p{margin:0;font-size:15px;line-height:22px;color:#545455}
+.acad .btn{display:inline-flex;align-items:center;text-decoration:none}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:14px}
+.pcard{background:#fff;border:1px solid #e3ded5;border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.pcard.mine{border-color:#ffbb00;box-shadow:0 0 0 2px #fff3cc}
+.pcard .av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Archivo,Arial,sans-serif;font-weight:800;font-size:17px;flex:none}
+.pcard h3{font-size:17px;margin:0;line-height:1.25}
+.pcard .w{font-size:13px;color:#545455;margin:2px 0 8px;line-height:18px}
+.pcard .ln{display:flex;align-items:center;gap:7px;font-size:13.5px;margin-top:4px;color:#545455;min-width:0}
+.pcard .ln span{min-width:0;overflow-wrap:anywhere}.pcard .ln a{color:#0f6b58;font-weight:600}
+.youtag{display:inline-block;font-size:11px;font-weight:700;background:#ffbb00;color:#14110f;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
+label.chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}label.chk input{width:20px;height:20px}
+.pcard img.av{object-fit:cover;background:#e9e4da}
+.phrow{display:flex;gap:16px;align-items:center;margin:16px 0 4px;flex-wrap:wrap}
+.av.big{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Archivo,Arial,sans-serif;font-weight:800;font-size:28px;object-fit:cover;border:3px solid #fff;box-shadow:0 0 0 2px #ffbb00}
+.phbtn{display:inline-flex;align-items:center;height:42px;font-size:14px;cursor:pointer}
