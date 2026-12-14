@@ -33,11 +33,11 @@ function flush(id, beacon) {
 window.addEventListener('pagehide', function () { Object.keys(DIRTY).forEach(function (id) { flush(id, true); }); });
 var app = document.getElementById('app');
 var STD = {
-  build: ['Names a real problem and who it helps', 'Link or file opens', 'No private or client data shown'],
-  workflow: ['Before and after are both concrete', 'Time or steps saved is believable'],
-  judgment: ['Names the error plainly', 'Names the VERIFY step that caught it', 'Evidence attached if possible'],
+  build: ['Names a real problem and who it helps', 'Link opens for facilitators (shared with anyone who has the link)', 'No personal, private or client data in links, screenshots or files'],
+  workflow: ['Before and after are both concrete', 'Time or steps saved is believable', 'Any link opens for facilitators; no personal data shown'],
+  judgment: ['Names the error plainly', 'Names the VERIFY step that caught it', 'Evidence attached if possible', 'Screenshot or chat link shows no personal data'],
   rules: ['All five rules filled in', 'Rules are specific, not generic', 'Consistent with the BMAI safety standard'],
-  builds: ['At least one build with a link or file', 'Reflection says what he would do differently'],
+  builds: ['At least one build with a link or file', 'Reflection says what he would do differently', 'Each link opens for facilitators; no personal data shown'],
   pitch: ['About 30 seconds when read aloud', 'Says who he is and how he uses AI', 'No job or income promises'],
   counts: ['Google progress is current', 'Certificate link added if earned'],
   cast: ['All four roles have a tool', 'Each "why" is his own reason']

@@ -232,7 +232,7 @@ function ckForm(v) {
   h += '<div id="work"><div class="q">2. Show your proof</div><div class="pbtns">' +
     [['photo', 'Photo'], ['link', 'Link'], ['file', 'File'], ['video', 'Video']].map(function (x) { return '<button type="button" class="pbtn" data-pm="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
     '<div id="lnkrow" style="display:' + (link ? 'block' : 'none') + ';margin-top:10px"><label for="lnk">Paste the link (Coursera progress, a certificate, your work)</label><input id="lnk" type="url" placeholder="https://" value="' + ppEsc(link) + '"></div>' +
-    '<input id="chup" type="file" multiple style="display:none"><div class="files" id="chfiles">' + CHFILES.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span><span class="muted">attached</span></div>'; }).join('') + '</div><div id="chupmsg"></div>' +
+    shareNote() + '<input id="chup" type="file" multiple style="display:none"><div class="files" id="chfiles">' + CHFILES.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span><span class="muted">attached</span></div>'; }).join('') + '</div><div id="chupmsg"></div>' +
     '<div class="q"><label for="take" style="font-size:16px">3. One thing you learned today</label></div><textarea id="take" style="min-height:64px">' + ppEsc(g('take', v.takeaway || '')) + '</textarea>' +
     '<div class="q"><label for="stuck" style="font-size:16px">4. Stuck on anything? (optional)</label></div><input id="stuck" type="text" placeholder="Tell us and a facilitator will reach out" value="' + ppEsc(g('stuck', v.stuck || '')) + '"></div>' +
     '<div class="row" style="margin-top:20px"><button class="btn gold" id="cksub" style="min-width:200px">Check In</button><span id="chmsg" class="muted">Points post after a facilitator checks your proof tonight.</span></div>';
@@ -353,13 +353,14 @@ function pieceView() {
   if (d.status === 'changes' && d.note) h += '<div class="err"><b>Facilitator note:</b> ' + ppEsc(d.note) + '</div>';
   if (P.help || P.links) h += '<div class="guide"><b>How to do it:</b> ' + (P.help || '') + (P.links ? '<div class="row" style="margin-top:8px">' + P.links.map(function (l) { var ext = l[1].charAt(0) !== '?'; return '<a href="' + linkHref(l[1]) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + l[0] + (ext ? ' &#8599;' : '') + '</a>'; }).join('<span class="muted">|</span>') + '</div>' : '') + '</div>';
   var dis = locked ? ' disabled' : '';
-  if (P.custom === 'builds') h += buildsForm(d, dis);
+  if (P.custom === 'builds') h += shareNote() + buildsForm(d, dis);
   else if (P.custom === 'cast') h += castForm(d, dis);
   else h += '<form id="pf" class="grid">' + P.fields.map(function (f) {
     var v = ppEsc((d.f || {})[f[0]] || ''), id = 'f_' + f[0], area = f[2] === 'area';
     return '<div class="' + (area ? 'full' : '') + '"><label for="' + id + '">' + f[1] + '</label>' +
       (area ? '<textarea id="' + id + '" name="' + f[0] + '"' + dis + '>' + v + '</textarea>' : '<input id="' + id + '" name="' + f[0] + '" type="' + (f[2] === 'url' ? 'url' : 'text') + '" value="' + v + '"' + dis + '>') + '</div>';
   }).join('') + '</form>';
+  if (P.proof || P.fields.some(function (f) { return f[2] === 'url'; })) h += shareNote();
   var general = d.files.filter(function (f) { return !/^Build \d/.test(f.name); });
   if (P.proof || general.length) {
     h += '<div class="sec"><label>' + (P.proof || 'Files') + '</label><div class="files">' + general.map(function (f) {
@@ -378,6 +379,10 @@ function pieceView() {
   document.getElementById('sv').onclick = function () { save(false); };
   document.getElementById('sb').onclick = function () { save(true); };
   var up = document.getElementById('up'); if (up) up.onchange = function () { uploadAll([].slice.call(up.files)); };
+}
+function shareNote() {
+  return '<div class="pnote"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><div><b>Share it so we can see it.</b> Set every link to <b>Anyone with the link can view</b> (or make it public) so your BMAI facilitators can open it. <b>Protect privacy.</b> Make sure no personal information, yours or anyone else\'s, shows in any link, screenshot or file.' +
+    '<details><summary>How to share a link</summary><ul><li><b>Google Drive, Docs, Sheets or Slides:</b> Share, then General access, then Anyone with the link, set to Viewer.</li><li><b>ChatGPT, Claude or Gemini chat:</b> tap Share and copy the public link.</li><li><b>Coursera:</b> use the Share button on your certificate or course page.</li><li><b>Screenshots:</b> crop or cover names, emails, phone numbers, addresses and any work data that is not yours to share.</li></ul></details></div></div>';
 }
 /* ---- piece 5: one tinted card per build ---- */
 var BTINT = ['rgba(69,196,168,.4)', 'rgba(255,187,0,.4)', 'rgba(74,32,35,.28)', 'rgba(15,107,88,.32)', 'rgba(201,194,182,.6)'], NB = 1;
@@ -573,7 +578,7 @@ function labView(n) {
   h += '<div class="row" style="margin-top:22px">' + (done ? '<span class="tag" style="background:#d8efe8;color:#0b4f41;font-size:14px;padding:10px 14px">Finished | +40 points counted</span><button class="btn line" id="lsv">Save Changes</button>' : '<button class="btn gold" id="lfin">Finish Lab | +40</button><button class="btn line" id="lsv">Save Progress</button>') + '<span id="lmsg" class="muted"></span></div></section>';
   app.innerHTML = tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; bindShell(); labBind();
 }
-function labFiles() { return '<div class="files" id="lfiles">' + (LAB.files || []).map(function (x) { return '<div class="file"><span>' + ppEsc(x.name) + '</span><span class="muted">attached</span></div>'; }).join('') + '</div><label class="drop" style="margin-top:8px" for="lup">Add a screenshot or photo (optional)<input id="lup" type="file" accept="image/*,.pdf" multiple style="display:none"></label><div id="lupmsg"></div>'; }
+function labFiles() { return shareNote() + '<div class="files" id="lfiles">' + (LAB.files || []).map(function (x) { return '<div class="file"><span>' + ppEsc(x.name) + '</span><span class="muted">attached</span></div>'; }).join('') + '</div><label class="drop" style="margin-top:8px" for="lup">Add a screenshot or photo (optional)<input id="lup" type="file" accept="image/*,.pdf" multiple style="display:none"></label><div id="lupmsg"></div>'; }
 function labData() {
   var o = {}; [].forEach.call(document.querySelectorAll('[data-lf]'), function (e) { o[e.getAttribute('data-lf')] = e.value.trim(); });
   [1, 2, 3].forEach(function (i) { var b = document.querySelector('[data-sc^="' + i + ':"].on'); if (b) o['score' + i] = b.getAttribute('data-sc').split(':')[1]; });
