@@ -3,36 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Proof Packet | Black Men in AI</title>
+<title>My BMAI Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=2">
-<script src="pp-common.js?v=2"></script>
+<link rel="stylesheet" href="pp.css?v=3">
+<script src="pp-common.js?v=3"></script>
 </head>
 <body>
 <header class="hdr"><div class="in">
-<div class="brand"><img src="bmai-logo-cream.png" alt="BMAI"><b>My Proof Packet</b></div>
+<div class="brand"><img src="bmai-logo-cream.png" alt="BMAI"><b>My BMAI Hub</b></div>
 <div class="meta" id="meta"></div>
 </div></header>
-<div id="app"><div class="center"><span class="spin"></span> Loading your packet...</div></div>
+<div id="app"><div class="center"><span class="spin"></span> Loading your hub...</div></div>
+<div id="modal"></div>
 <script>
-var T = null, ME = null, CUR = 'build', BUSY = false, VIEW = 'pp';
+var T = null, ME = null, HUB = null, SC = null, CUR = 'build', BUSY = false, VIEW = 'ch';
 var app = document.getElementById('app');
+var ROADMAP = '/pp/BMAI-Credential-Road-Map.pdf', CHECKLIST = '/pp/BMAI-Credential-Checklist.pdf';
+var VIEWS = { challenge: 'ch', ch: 'ch', checkin: 'ck', ck: 'ck', self: 'sc', sc: 'sc', pp: 'pp', proof: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24' };
+var ICON = {
+  dl: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>',
+  help: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 4M12 17.5v.01"/></svg>',
+  lock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  medal: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"></circle><path d="M8.5 14L7 22l5-3 5 3-1.5-8"></path></svg>'
+};
 
+/* ================= start, sign in ================= */
 function start() {
   var q = new URLSearchParams(location.search);
   T = q.get('t') || ppStore('ppT');
-  if (q.get('v') === 'challenge') VIEW = 'ch';
-  if (q.get('t')) { ppStore('ppT', q.get('t')); history.replaceState(null, '', location.pathname + (VIEW === 'ch' ? '?v=challenge' : '')); }
+  if (q.get('v') && VIEWS[q.get('v')]) VIEW = VIEWS[q.get('v')];
+  if (q.get('t')) { ppStore('ppT', q.get('t')); setUrl(); }
   if (!T) return signInView();
   load();
 }
+function setUrl() { var v = { ch: '', ck: 'checkin', sc: 'self', pp: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24' }[VIEW]; history.replaceState(null, '', location.pathname + (v ? '?v=' + v : '')); }
+function go(v, k) { if (v === 'ch' || v === 'ck') HUB = null; VIEW = v; if (k) CUR = k; setUrl(); render(); window.scrollTo({ top: 0 }); }
 function load() {
   ppCall('me', [T]).then(function (m) { ME = m; render(); }).catch(function (e) { ppStore('ppT', null); T = null; signInView(e.message); });
 }
 function signInView(msg, ok) {
   document.getElementById('meta').innerHTML = '';
-  app.innerHTML = '<div class="center"><div class="eyebrow">Black Men in AI | Track B</div><h1 style="font-size:26px;margin:6px 0 4px">Open your Proof Packet</h1>' +
-    '<p class="muted">Enter the email you used for Black Men in AI. We will send your personal link right away.</p>' +
+  app.innerHTML = '<div class="center"><div class="eyebrow">Black Men in AI | Track B</div><h1 style="font-size:26px;margin:6px 0 4px">Open your BMAI hub</h1>' +
+    '<p class="muted">Your Study Challenge, daily check-in, self-check and Proof Packet live here. Enter the email you used for Black Men in AI and we will send your personal link right away.</p>' +
     '<form id="gl" class="grid" style="grid-template-columns:1fr;margin-top:10px"><div><label for="ge">Your email</label><input id="ge" type="email" autocomplete="email" required></div>' +
     '<button class="btn gold" type="submit" id="gb">Email me my link</button></form>' +
     (msg ? '<div class="' + (ok ? 'ok' : 'err') + '">' + ppEsc(msg) + '</div>' : '') +
@@ -49,62 +61,407 @@ function signInView(msg, ok) {
       .then(function (t) { T = t; ppStore('ppT', t); load(); }).catch(function (e) { signInView(e.message); });
   };
 }
+
+/* ================= shell: header, tabs, resources, support ================= */
 function counts() { var n = 0; PP_PIECES.forEach(function (p) { if (ME.pieces[p.k].status === 'approved') n++; }); return n; }
 function render() {
   var n = counts();
-  document.getElementById('meta').innerHTML = '<span>' + ppEsc(ME.first + ' ' + ME.last) + '</span><span><span class="bar"><span style="width:' + (n / 8 * 100) + '%"></span></span> ' + n + ' of 8 approved</span><span class="due">Due Sun, Dec 20</span>' +
+  document.getElementById('meta').innerHTML = '<span>' + ppEsc(ME.first + ' ' + ME.last) + '</span>' +
+    (VIEW === 'pp' ? '<span><span class="bar"><span style="width:' + (n / 8 * 100) + '%"></span></span> ' + n + ' of 8 approved</span><span class="due">Due Sun, Dec 20</span>' : '') +
     ' <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppT', null); location.reload(); };
-  if (VIEW === 'ch') { chView(); return; }
+  var f = { ch: chView, ck: ckView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); } }[VIEW];
+  f();
+}
+function tabbar() {
+  var locked = !ME.built;
+  var t = [['ch', 'Study Challenge'], ['ck', 'Daily Check-In'], ['sc', 'Self-Check'], ['pp', 'Proof Packet'], ['my', 'Make It Yours']];
+  var cur = VIEW.indexOf('lab') === 0 ? 'ch' : VIEW;
+  return '<div class="tabbar"><nav class="tabs" aria-label="Hub sections">' + t.map(function (x) {
+    var lk = x[0] === 'my' && locked;
+    return '<button class="tab' + (cur === x[0] ? ' on' : '') + (lk ? ' lock' : '') + '" data-tab="' + x[0] + '"' + (cur === x[0] ? ' aria-current="page"' : '') + '>' + (lk ? ICON.lock : '') + x[1] + '</button>';
+  }).join('') + '</nav><div class="res"><a class="rbtn" href="' + ROADMAP + '" target="_blank" rel="noopener" download>' + ICON.dl + 'Road Map</a><a class="rbtn" href="' + CHECKLIST + '" target="_blank" rel="noopener" download>' + ICON.dl + 'Checklist</a><button class="rbtn help" data-help="1">' + ICON.help + 'Get Help</button></div></div>';
+}
+function bindShell() {
+  [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.onclick = function () { go(b.getAttribute('data-tab')); }; });
+  [].forEach.call(document.querySelectorAll('[data-help]'), function (b) { b.onclick = function () { supportOpen(); }; });
+  [].forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.onclick = function (e) { e.preventDefault(); var a = b.getAttribute('data-go').split(':'); go(a[0], a[1]); }; });
+}
+function supCard() {
+  return '<div class="supcard"><div style="flex:1 1 240px"><h3>Need support or have a question?</h3><p>Ask your facilitators anything: Coursera, a lab, your Proof Packet or a tech problem. You will hear back, usually the same day.</p></div><button class="btn teal" data-help="1">Ask a Question</button></div>';
+}
+function supportOpen() {
+  var M = document.getElementById('modal');
+  var page = { ch: 'Study Challenge', ck: 'Daily Check-In', sc: 'Self-Check', pp: 'Proof Packet: ' + CUR, my: 'Make It Yours', lab23: 'Lab 2.3', lab24: 'Lab 2.4' }[VIEW] || VIEW;
+  M.innerHTML = '<div class="modal" id="mbg"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sth"><div class="banner"><div class="k">BMAI Support | Track B</div><h2 id="sth">Need support or have a question?</h2><p>Your message goes to your facilitators. Someone will get back to you, usually the same day.</p><button class="x" id="mx" aria-label="Close">&times;</button></div>' +
+    '<form id="sf" style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px">' +
+    '<div><label for="stp">What is it about?</label><select id="stp"><option>Coursera or the Google certificate</option><option>The Study Challenge or my check-in</option><option>A lab (2.3 or 2.4)</option><option>My Proof Packet</option><option>My self-check</option><option>Tech trouble or signing in</option><option>Something else</option></select></div>' +
+    '<div><label for="smg">Your question</label><textarea id="smg" required placeholder="Tell us what is going on, and what you have tried."></textarea></div>' +
+    '<div><label for="sph">Phone (optional, if a call or text is easier)</label><input id="sph" type="text" inputmode="tel" autocomplete="tel"></div>' +
+    '<div class="row"><button class="btn gold" type="submit" id="ssb">Send</button><span id="smsg" class="muted"></span></div></form></div></div>';
+  var close = function () { M.innerHTML = ''; };
+  document.getElementById('mx').onclick = close;
+  document.getElementById('mbg').onclick = function (e) { if (e.target.id === 'mbg') close(); };
+  document.getElementById('smg').focus();
+  document.getElementById('sf').onsubmit = function (e) {
+    e.preventDefault(); var b = document.getElementById('ssb'), msg = document.getElementById('smsg');
+    b.disabled = true; msg.innerHTML = '<span class="spin"></span> Sending...';
+    ppCall('support', [T, document.getElementById('stp').value, document.getElementById('smg').value, document.getElementById('sph').value, page]).then(function (r) {
+      document.getElementById('sf').innerHTML = '<div class="ok" style="margin:0">' + ppEsc(r) + '</div><p class="muted" style="margin:0">We also sent you a copy by email.</p><div><button class="btn line" type="button" id="sdone">Close</button></div>';
+      document.getElementById('sdone').onclick = close;
+    }).catch(function (er) { b.disabled = false; msg.innerHTML = '<span style="color:#4a2023">' + ppEsc(er.message) + '</span>'; });
+  };
+}
+function loadHub(then) {
+  app.innerHTML = tabbar() + '<div class="wrap"><div class="box"><span class="spin"></span> Loading...</div></div>'; bindShell();
+  ppCall('hub', [T]).then(function (h) { HUB = h; then(); }).catch(function (e) { app.querySelector('.box').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+}
+function ago(t) { if (!t) return ''; var m = Math.round((Date.now() - t) / 60000); if (m < 60) return Math.max(1, m) + ' min ago'; var h = Math.round(m / 60); if (h < 24) return h + ' hr ago'; var d = Math.round(h / 24); return d + (d === 1 ? ' day ago' : ' days ago'); }
+
+/* ================= Study Challenge ================= */
+var COURSE_URL = { 'AI Fundamentals': 'google-ai-fundamentals', 'Brainstorming and Planning': 'google-ai-for-brainstorming-and-planning', 'Research and Insights': 'google-ai-for-research-and-insights', 'Writing and Communicating': 'google-ai-for-writing-and-communicating', 'Content Creation': 'google-ai-for-content-creation', 'Data Analysis': 'google-ai-for-data-analysis', 'App Building': 'google-ai-for-app-building', 'App Deployment': 'google-ai-for-app-deployment' };
+function courseName(c) { return c === 'AI Fundamentals' ? c : 'AI for ' + c; }
+var ART = {
+  study: '<svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><path d="M20 30 Q75 18 75 30 Q75 18 130 30 V84 Q75 72 75 84 Q75 72 20 84Z" fill="#fff" stroke="#0f6b58" stroke-width="3"/><path d="M75 30v54" stroke="#0f6b58" stroke-width="3"/><path d="M32 70 C45 58 52 66 60 52" fill="none" stroke="#45c4a8" stroke-width="3" stroke-dasharray="5 5"/><path d="M90 50 C100 40 112 56 120 44" fill="none" stroke="#45c4a8" stroke-width="3" stroke-dasharray="5 5"/><circle cx="60" cy="50" r="4" fill="#ffbb00"/><path d="M120 22c-6 0-10 5-10 10 0 8 10 16 10 16s10-8 10-16c0-5-4-10-10-10z" fill="#ffbb00" stroke="#14110f" stroke-width="2.5"/><circle cx="120" cy="32" r="3.5" fill="#14110f"/></svg>',
+  check: '<svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><rect x="40" y="10" width="46" height="80" rx="8" fill="#14110f"/><rect x="45" y="18" width="36" height="60" rx="3" fill="#fff"/><path d="M53 48l7 7 13-15" fill="none" stroke="#0f6b58" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="108" cy="40" r="22" fill="#fff" stroke="#8a6100" stroke-width="3"/><path d="M108 26v14l9 6" fill="none" stroke="#14110f" stroke-width="3.5" stroke-linecap="round"/><text x="108" y="78" text-anchor="middle" font-family="Archivo,Arial" font-weight="800" font-size="15" fill="#8a6100">8 PM</text></svg>',
+  doc: '<svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><rect x="38" y="20" width="56" height="68" rx="5" fill="#fff" stroke="#4a2023" stroke-width="3" transform="rotate(-6 66 54)"/><rect x="50" y="14" width="56" height="70" rx="5" fill="#fff" stroke="#4a2023" stroke-width="3"/><path d="M60 30h36M60 40h36M60 50h24" stroke="#c9c2b6" stroke-width="4" stroke-linecap="round"/><circle cx="104" cy="70" r="16" fill="#ffbb00" stroke="#14110f" stroke-width="2.5"/><path d="M97 70l5 5 9-10" fill="none" stroke="#14110f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cele: '<svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><g fill="#ffbb00"><circle cx="45" cy="34" r="9"/><circle cx="75" cy="28" r="10"/><circle cx="105" cy="34" r="9"/></g><path d="M30 90c0-18 6-30 15-30s15 12 15 30M60 90c0-20 6-34 15-34s15 14 15 34M90 90c0-18 6-30 15-30s15 12 15 30" fill="#45c4a8"/><path d="M36 62l-10-20M114 62l10-20M66 58l-4-22M84 58l4-22" stroke="#45c4a8" stroke-width="6" stroke-linecap="round"/><g fill="#fff"><path d="M20 14l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z"/><path d="M128 10l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z"/></g><circle cx="58" cy="10" r="3" fill="#fff"/><circle cx="95" cy="12" r="3" fill="#ffbb00"/></svg>'
+};
+function chView() { if (!HUB) return loadHub(chView); chRender(); }
+function chRender() {
+  var H = HUB, t = H.totals, me = H.board.filter(function (x) { return x.me; })[0] || { rank: '-' };
+  var closed = H.end < Date.now();
+  var h = '<section class="hero"><div style="flex:1 1 480px"><div class="eyebrow" style="color:#ffbb00">The week between | Mon, Dec 14 to Sat, Dec 19</div><h1>Study Challenge</h1><p>Earn points as you work through the Google AI Professional Certificate. Every check-in counts, so show your proof, lift each other up and finish strong.</p></div>' +
+    '<div class="row" style="gap:12px"><div class="hstat"><div class="k">Challenge ends</div><div class="v">' + (closed ? 'Closed' : 'Sat, 9:30 AM') + '</div><div class="s">Winners named at Day 3 open</div></div><div class="hstat"><div class="k">Board updates</div><div class="v">Nightly, 8 PM</div><div class="s">After a facilitator checks</div></div></div></section>';
+  var steps = [['study', '#e7f4f0', '#0f6b58', 'Step 1', 'Study', 'Pace yourself with your Road Map, on your own or with your pod. Plan on 2 to 3 hours a day.', '<a class="go" href="' + ROADMAP + '" target="_blank" rel="noopener">Open my Road Map</a>'],
+    ['check', '#fff3cc', '#8a6100', 'Step 2', 'Check in by 8 PM', 'Log what you finished today and show your proof. A facilitator verifies it, then the board updates.', '<a class="go" href="#" data-go="ck">Check in now</a>'],
+    ['doc', '#f6e7e8', '#4a2023', 'Step 3', 'Document your work', 'Turn this week into your Proof Packet. Every piece a facilitator approves adds 30 points.', '<a class="go" href="#" data-go="pp">Open my Proof Packet</a>'],
+    ['cele', '#14110f', '#ffbb00', 'Step 4', 'Celebrate together', 'Saturday the top three are named at Day 3. Sunday you graduate with your brothers. Celebrate every win on the way.', '<a class="go" href="#lbd">See the leaderboard</a>']];
+  h += '<section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">Your week, step by step</h2><span class="muted">Do these four every day until Saturday</span></div><div class="steps">' + steps.map(function (s) {
+    return '<div class="step"><div class="art" style="background:' + s[1] + '"><span class="n" style="color:' + s[2] + '">' + s[3] + '</span>' + ART[s[0]] + '</div><div class="bd"><h3>' + s[4] + '</h3><p>' + s[5] + '</p>' + s[6] + '</div></div>';
+  }).join('') + '</div></section>';
+  /* leaderboard + my week */
+  var B = H.board, top3 = [B[1], B[0], B[2]], cls = ['', 'first', ''], lab = ['2nd', '1st', '3rd'], edge = ['#c9c2b6', '#ffbb00', '#8a6100'];
+  var pod = '<div class="podium">' + top3.map(function (x, i) { if (!x) return '<div></div>'; return '<div class="pod ' + cls[i] + '" style="border-top-color:' + edge[i] + '"><div style="font-family:Archivo,Arial,sans-serif;font-size:13px;font-weight:700;color:' + (i === 1 ? '#ffbb00' : '#545455') + '">' + lab[i] + '</div><div style="font-weight:700;font-size:16px;margin-top:4px">' + ppEsc(x.name) + (x.me ? ' (you)' : '') + '</div><div class="p">' + x.points + '</div></div>'; }).join('') + '</div>';
+  var rest = B.slice(3, 10); if (B.indexOf(me) >= 10) rest.push(me);
+  var mv = function (m) { return !m ? '' : '<span style="font-size:12px;font-weight:700;color:' + (/^up/.test(m) ? '#0f6b58' : /^down/.test(m) ? '#4a2023' : '#545455') + '">' + m + '</span>'; };
+  var rows = rest.map(function (x) { return '<div class="lb' + (x.me ? ' me' : '') + '"><span style="font-family:Archivo,Arial,sans-serif;font-weight:700;color:#545455">#' + x.rank + '</span><span style="font-weight:600">' + (x.me ? 'You' : ppEsc(x.name)) + '</span>' + (mv(x.move) || '<span></span>') + '<span style="text-align:right;font-family:Archivo,Arial,sans-serif;font-weight:700">' + x.points + '</span></div>'; }).join('');
+  var gapTxt = H.next ? (H.gap ? Math.max(1, Math.ceil(H.gap.pts / 10)) + ' more module' + (Math.ceil(H.gap.pts / 10) === 1 ? '' : 's') + ' move you up to #' + H.gap.rank + '.' : 'You lead the board. Keep the pace.') : '';
+  h += '<div class="rowx"><section class="box" id="lbd" style="flex:999 1 560px"><div class="row" style="justify-content:space-between;align-items:baseline"><h2>Leaderboard</h2><span class="muted">First name and last initial | Verified points</span></div>' + pod +
+    '<div style="margin-top:12px">' + rows + '</div><div class="muted" style="margin-top:10px">' + H.total + ' men in the challenge | Showing the top 10 and you</div></section>' +
+    '<section class="myweek" style="flex:1 1 320px"><h2 style="font-size:22px">My week</h2><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' +
+    '<div class="mstat"><div class="k">Points</div><div class="v">' + t.verified + '</div></div><div class="mstat"><div class="k">Rank</div><div class="v">' + me.rank + '<small> of ' + H.total + '</small></div></div><div class="mstat"><div class="k">Streak</div><div class="v">' + t.streak + '<small> day' + (t.streak === 1 ? '' : 's') + '</small></div></div></div>' +
+    (t.pending ? '<div style="font-size:13px;color:#d8efe8">+' + t.pending + ' points waiting for tonight\'s check.</div>' : '') +
+    '<div style="background:#fff;color:#14110f;border-radius:10px;padding:14px 16px"><div class="eyebrow">Today\'s step</div>' +
+    (H.next ? '<div style="font-weight:700;font-size:16px;margin-top:4px">' + courseName(H.next.name) + '</div><div style="font-size:14px;color:#3a3530;margin-top:2px">' + H.next.mods + ' modules, about ' + H.next.time + '. ' + gapTxt + '</div>' : '<div style="font-weight:700;font-size:16px;margin-top:4px">All 8 courses claimed</div><div style="font-size:14px;color:#3a3530;margin-top:2px">Post your certificate link in your check-in for +150.</div>') + '</div>' +
+    '<div class="row"><button class="btn gold" style="flex:1 1 130px" data-go="ck">Log Today</button><a class="btn" style="flex:1 1 130px;white-space:nowrap;display:flex;align-items:center;justify-content:center;border:2px solid #fff;color:#fff;text-decoration:none" href="' + (H.next ? 'https://www.coursera.org/learn/' + COURSE_URL[H.next.name] : 'https://www.coursera.org/professional-certificates/google-ai') + '" target="_blank" rel="noopener">Open Coursera</a></div>' +
+    '<div style="font-size:13px;line-height:20px;color:#d8efe8">One rest day a week keeps your streak alive, for prayer, family or work. Just mark it in your check-in.</div></section></div>';
+  /* milestones + wins */
+  var earned = H.miles.filter(function (m) { return m.on; }).length;
+  h += '<div class="rowx"><section class="box" style="flex:999 1 560px"><div class="row" style="justify-content:space-between;align-items:baseline"><h2>Milestones</h2><span class="muted">' + earned + ' of 8 earned</span></div><div class="miles">' +
+    H.miles.map(function (m) { return '<div class="mile' + (m.on ? ' on' : '') + '"><div class="ic">' + ICON.medal + '</div><b>' + ppEsc(m.name) + '</b><span>' + ppEsc(m.how) + '</span></div>'; }).join('') + '</div></section>' +
+    '<section class="box" style="flex:1 1 320px"><h2>Latest wins</h2><div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">' +
+    (H.feed.length ? H.feed.map(function (f) { return '<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px"><span style="width:10px;height:10px;border-radius:50%;background:' + f.dot + ';flex:none;margin-top:5px"></span><span><b>' + ppEsc(f.who) + '</b> ' + ppEsc(f.what) + '<span style="display:block;font-size:12px;color:#545455">' + ago(f.at) + '</span></span></div>'; }).join('') : '<p class="muted" style="margin:0">Wins show up here after tonight\'s check-ins are verified. Yours could be first.</p>') +
+    '</div><div class="notice" style="margin-top:16px"><div class="eyebrow" style="color:#5c4300">This week\'s recognition</div><div style="margin-top:4px;font-size:14px;line-height:20px">The top three on the board are named when Day 3 opens on Saturday. Every man who earns the full Google certificate is recognized at graduation.</div></div></section></div>';
+  /* labs */
+  var labCard = function (n, title, mins, what) {
+    var l = H.labs['l' + n], st = l && l.done ? ['Done | +40', '#d8efe8', '#0b4f41'] : l ? ['In progress', '#fff3cc', '#5c4300'] : ['Not started', '#eeeae3', '#545455'];
+    return '<div class="box" style="flex:1 1 300px;display:flex;flex-direction:column;gap:8px"><div class="row" style="justify-content:space-between"><span class="eyebrow">Lab ' + n.charAt(0) + '.' + n.charAt(1) + ' | About ' + mins + ' minutes</span><span class="tag" style="background:' + st[1] + ';color:' + st[2] + '">' + st[0] + '</span></div><h3 style="font-size:20px">' + title + '</h3><p class="sub" style="margin:0">' + what + '</p><div style="margin-top:auto;padding-top:6px"><button class="btn ' + (l && l.done ? 'line' : 'gold') + '" data-go="lab' + n + '">' + (l && l.done ? 'Review Lab' : l ? 'Keep Going' : 'Start Lab') + '</button></div></div>';
+  };
+  h += '<section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">This week\'s labs</h2><span class="muted">Solo or side by side with your pod | 40 points each, counted when you finish</span></div><div class="rowx">' +
+    labCard('23', 'Meet the characters', 30, 'Meet four AI tools as characters, predict which one fits the job you do most, then test your prediction.') +
+    labCard('24', 'Put the characters on trial', 45, 'One prompt, three tools, no edits. VERIFY one fact from each, score them, then name your own cast.') + '</div></section>';
+  /* path */
+  h += '<section class="box"><div class="row" style="justify-content:space-between;align-items:baseline"><h2>Your Google certificate path</h2><span class="muted">8 courses, about 13 hours by Coursera\'s estimate</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px">' +
+    H.path.map(function (c) { var st = c.done ? 'Done' : c.now ? 'Up now' : 'Up next'; return '<a class="course' + (c.done ? ' done' : c.now ? ' now' : '') + '" style="text-decoration:none;color:#14110f" href="https://www.coursera.org/learn/' + COURSE_URL[c.name] + '" target="_blank" rel="noopener"><div class="row" style="justify-content:space-between;font-size:12px;color:#545455"><span>' + c.day + '</span><span>' + c.time + '</span></div><div style="font-weight:700;font-size:15px;line-height:20px;margin-top:6px">' + courseName(c.name) + '</div><div style="font-size:13px;color:#545455;margin-top:4px">' + c.mods + ' modules | ' + st + '</div></a>'; }).join('') + '</div></section>';
+  /* points + fair play */
+  var R = [['Daily check-in with proof', '10 a day', 'A link, document, photo or video in your check-in'], ['Finish a Coursera module', '10 each', 'Photo or screenshot of the checkmark (up to 10 a day)'], ['Finish a whole Google course', '+50 each', 'Your course certificate share link'],
+    ['Do a Gemini lab and post one takeaway', '15', 'Your takeaway, plus a photo or link of the result'], ['Labs 2.3 and 2.4', '40 each', 'Counted when you finish the lab on its page'], ['Proof Packet piece approved', '30 each', 'A facilitator approves it on your Proof Packet'],
+    ['Check in 3 days in a row', '+25', 'Counted for you'], ['Check in 5 days in a row', '+50', 'Counted for you'], ['Help a brother get unstuck', '10, up to 3', 'Name him in your check-in'], ['Earn the full Google certificate by Sat, 9:30 AM', '+150', 'Your certificate share link']];
+  h += '<div class="rowx"><section class="box" style="flex:999 1 560px"><h2>How points work</h2><div style="overflow-x:auto;margin-top:10px"><table class="t"><thead><tr><th>What you do</th><th style="width:110px">Points</th><th>How it is checked</th></tr></thead><tbody>' +
+    R.map(function (r) { return '<tr><td style="font-weight:600">' + r[0] + '</td><td style="font-family:Archivo,Arial,sans-serif;font-weight:700;color:#0f6b58">' + r[1] + '</td><td style="color:#3a3530">' + r[2] + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
+    '<section class="box" style="flex:1 1 320px;background:#faf8f4"><h2>Fair play</h2><ul style="margin:14px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:22px">' +
+    '<li><b>Your own work.</b> Help a brother understand it. Never take a graded quiz for him.</li><li><b>Proof with every claim.</b> A link, a document, a photo or a short video, posted in your daily check-in.</li><li><b>Checked nightly.</b> A facilitator verifies by 8 PM, then the board updates.</li><li><b>Rest is not losing.</b> One rest day a week keeps your streak.</li><li><b>Lift each other up.</b> Run the labs with your pod and share what works.</li></ul></section></div>';
+  h += supCard();
+  app.innerHTML = tabbar() + '<div class="wrap">' + h + '</div>'; bindShell();
+}
+
+/* ================= Daily Check-In ================= */
+var CHFILES = [], PMODE = '';
+function ckView() { if (!HUB) return loadHub(ckView); CHFILES = (HUB.mine && HUB.mine.files) || []; ckRender(); }
+function ckWeek() {
+  var days = Object.keys(HUB.days).sort();
+  if (!days.length) return '<p class="muted" style="margin:6px 0 0">No check-ins yet. Today is a great day to start.</p>';
+  return '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">' + days.map(function (d) {
+    var x = HUB.days[d], s = x.status === 'verified' ? ['#0f6b58', '#fff', 'Verified'] : x.status === 'rejected' ? ['#4a2023', '#fff', 'Needs a fix'] : x.status === 'draft' ? ['#eeeae3', '#545455', 'Started'] : ['#ffbb00', '#14110f', 'Waiting'];
+    if (x.rest && x.status !== 'rejected') s[2] = 'Rest day';
+    return '<div class="row" style="justify-content:space-between;border-bottom:1px solid #eeeae3;padding-bottom:6px"><b style="font-size:14px">' + new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + '</b><span class="tag" style="background:' + s[0] + ';color:' + s[1] + '">' + s[2] + (x.points ? ' | +' + x.points : '') + '</span></div>';
+  }).join('') + '</div>';
+}
+function ckRender(edit) {
+  var c = HUB.mine, side = '<aside style="flex:1 1 300px;display:flex;flex-direction:column;gap:22px"><section class="box"><h2 style="font-size:20px">My week</h2>' + ckWeek() + '</section>' +
+    '<section class="box" style="background:#faf8f4"><h2 style="font-size:20px">Good proof</h2><ul style="margin:10px 0 0;padding-left:20px;font-size:14px;line-height:21px;display:flex;flex-direction:column;gap:6px"><li>A screenshot of the Coursera checkmarks you earned today</li><li>Your course certificate share link</li><li>A photo of your workbook page or lab result</li></ul></section>' + supCard() + '</aside>';
+  var head = '<div class="ckhead"><div class="k">Study Challenge | ' + new Date(HUB.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + '</div><h1>Daily check-in</h1><p>About 2 minutes. Due by 8 PM to count today.</p></div>';
+  var P;
+  if (HUB.end < Date.now()) P = head + '<h2 style="font-size:22px">The challenge is closed</h2><p class="sub">Final standings are on the leaderboard. See you Saturday.</p>';
+  else if (c && c.status && c.status !== 'draft' && !edit) {
+    var st = c.status === 'verified' ? 'Verified' : c.status === 'rejected' ? 'Needs a fix' : 'Waiting for a facilitator to verify tonight';
+    P = head + '<h2 style="font-size:24px">You checked in today.</h2><p class="sub"><b>' + st + '</b>' + (c.points ? ' | +' + c.points + ' points' : '') + '</p>' + (c.note ? '<div class="note"><b>Facilitator note:</b> ' + ppEsc(c.note) + '</div>' : '') +
+      '<div class="row" style="margin-top:16px">' + (c.status !== 'verified' ? '<button class="btn line" id="ed">Edit Check-In</button>' : '') + '<button class="btn gold" data-go="ch">See the Board</button></div>';
+  } else P = ckForm(c || {});
+  app.innerHTML = tabbar() + '<div class="wrap"><div class="rowx" style="align-items:flex-start"><section class="box" style="flex:999 1 560px" id="ckbox">' + P + '</section>' + side + '</div></div>'; bindShell();
+  var ed = document.getElementById('ed'); if (ed) ed.onclick = function () { ckRender(true); };
+  if (document.getElementById('cksub')) ckBind();
+}
+function ckForm(v) {
+  var dk = 'ckd:' + HUB.today, dr = {}; try { dr = JSON.parse(ppStore(dk) || '{}'); } catch (e) { dr = {}; }
+  var g = function (k, d) { return dr[k] != null ? dr[k] : d; };
+  var opt = function (id, on, label, sub) { return '<label class="opt"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> ' + label + '</label>' + (sub ? '<div class="sub2" id="' + id + '_s">' + sub + '</div>' : ''); };
+  var courses = '<div class="chips">' + HUB.courses.map(function (x, i) { var on = (g('courses', v.courses || [])).indexOf(x) >= 0; return '<label class="chip' + (on ? ' on' : '') + '"><input type="checkbox" data-course="' + ppEsc(x) + '"' + (on ? ' checked' : '') + '> ' + (i + 1) + '. ' + ppEsc(courseName(x)) + '</label>'; }).join('') + '</div>';
+  var h = '<div class="q">1. What did you finish today?</div><div style="margin-top:6px">' +
+    opt('o_mod', g('o_mod', v.modules > 0), 'Google course modules', '<label for="mods">How many modules?</label><input id="mods" type="text" inputmode="numeric" style="max-width:140px" value="' + ppEsc(g('mods', v.modules || '')) + '">') +
+    opt('o_course', g('o_course', (v.courses || []).length > 0), 'A whole Google course', courses) +
+    opt('gem', g('gem', v.gemini), 'A Gemini lab') +
+    opt('o_lab', g('o_lab', false), 'Lab 2.3 or 2.4', '<p class="muted" style="margin:0">Finish the labs on their own pages and your 40 points count automatically: <a href="#" data-go="lab23">Lab 2.3</a> | <a href="#" data-go="lab24">Lab 2.4</a></p>') +
+    opt('o_help', g('o_help', !!v.helped), 'I helped a brother get unstuck', '<label for="help">His first name</label><input id="help" type="text" value="' + ppEsc(g('help', v.helped || '')) + '">') +
+    opt('cert', g('cert', v.cert), 'I earned the full Google AI Professional Certificate', '<label for="certl">Certificate link</label><input id="certl" type="url" value="' + ppEsc(g('certl', v.certLink || '')) + '">') +
+    opt('rest', g('rest', v.rest), 'Today is my rest day (keeps your streak, once a week)') + '</div>';
+  var link = g('lnk', v.link || '');
+  h += '<div id="work"><div class="q">2. Show your proof</div><div class="pbtns">' +
+    [['photo', 'Photo'], ['link', 'Link'], ['file', 'File'], ['video', 'Video']].map(function (x) { return '<button type="button" class="pbtn" data-pm="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+    '<div id="lnkrow" style="display:' + (link ? 'block' : 'none') + ';margin-top:10px"><label for="lnk">Paste the link (Coursera progress, a certificate, your work)</label><input id="lnk" type="url" placeholder="https://" value="' + ppEsc(link) + '"></div>' +
+    '<input id="chup" type="file" multiple style="display:none"><div class="files" id="chfiles">' + CHFILES.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span><span class="muted">attached</span></div>'; }).join('') + '</div><div id="chupmsg"></div>' +
+    '<div class="q"><label for="take" style="font-size:16px">3. One thing you learned today</label></div><textarea id="take" style="min-height:64px">' + ppEsc(g('take', v.takeaway || '')) + '</textarea>' +
+    '<div class="q"><label for="stuck" style="font-size:16px">4. Stuck on anything? (optional)</label></div><input id="stuck" type="text" placeholder="Tell us and a facilitator will reach out" value="' + ppEsc(g('stuck', v.stuck || '')) + '"></div>' +
+    '<div class="row" style="margin-top:20px"><button class="btn gold" id="cksub" style="min-width:200px">Check In</button><span id="chmsg" class="muted">Points post after a facilitator checks your proof tonight.</span></div>';
+  return '<div class="ckhead"><div class="k">Study Challenge | ' + new Date(HUB.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + '</div><h1>Daily check-in</h1><p>About 2 minutes. Due by 8 PM to count today. Your answers save on this device as you type.</p></div>' + h;
+}
+function ckBind() {
+  var dk = 'ckd:' + HUB.today, $ = function (id) { return document.getElementById(id); };
+  var subs = ['o_mod', 'o_course', 'o_lab', 'o_help', 'cert'];
+  var sync = function () {
+    subs.forEach(function (id) { var s = $(id + '_s'); if (s) s.style.display = $(id).checked ? 'block' : 'none'; });
+    var r = $('rest').checked; $('work').style.opacity = r ? .4 : 1; $('work').style.pointerEvents = r ? 'none' : 'auto';
+    ['o_mod', 'o_course', 'gem', 'o_lab', 'o_help', 'cert'].forEach(function (id) { $(id).disabled = r; });
+    [].forEach.call(document.querySelectorAll('[data-course]'), function (x) { x.parentNode.classList.toggle('on', x.checked); });
+  };
+  var save = function () {
+    var o = { courses: [].map.call(document.querySelectorAll('[data-course]:checked'), function (x) { return x.getAttribute('data-course'); }) };
+    ['o_mod', 'o_course', 'gem', 'o_lab', 'o_help', 'cert', 'rest'].forEach(function (id) { o[id] = $(id).checked; });
+    ['mods', 'help', 'certl', 'lnk', 'take', 'stuck'].forEach(function (id) { o[id] = $(id).value; });
+    ppStore(dk, JSON.stringify(o));
+  };
+  $('ckbox').addEventListener('change', function () { sync(); save(); }); $('ckbox').addEventListener('input', save); sync();
+  [].forEach.call(document.querySelectorAll('[data-pm]'), function (b) {
+    b.onclick = function () {
+      var m = b.getAttribute('data-pm'); [].forEach.call(document.querySelectorAll('[data-pm]'), function (x) { x.classList.toggle('on', x === b); });
+      if (m === 'link') { $('lnkrow').style.display = 'block'; $('lnk').focus(); return; }
+      var up = $('chup'); up.accept = m === 'photo' ? 'image/*' : m === 'video' ? 'video/*' : '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,image/*'; up.click();
+    };
+  });
+  $('chup').onchange = function () {
+    var list = [].slice.call(this.files), box = $('chupmsg');
+    var next = function () {
+      if (!list.length) { box.innerHTML = ''; return; }
+      var f = list.shift(); if (f.size > 25 * 1024 * 1024) { box.innerHTML = '<div class="err">' + ppEsc(f.name) + ' is over 25 MB. Paste a link instead.</div>'; return next(); }
+      box.innerHTML = '<p class="muted"><span class="spin"></span> Uploading ' + ppEsc(f.name) + '...</p>';
+      shrink(f).then(function (g) { var r = new FileReader(); r.onload = function () { ppCall('uploadProof', [T, g.name, g.type, String(r.result).split(',')[1]]).then(function (rec) { CHFILES.push(rec); $('chfiles').innerHTML += '<div class="file"><span>' + ppEsc(rec.name) + '</span><span class="muted">attached</span></div>'; next(); }).catch(function (e) { box.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; }); }; r.readAsDataURL(g); });
+    }; next();
+  };
+  $('cksub').onclick = function () {
+    var b = this, msg = $('chmsg'), isRest = $('rest').checked;
+    var data = { rest: isRest, modules: $('o_mod').checked ? $('mods').value : 0, helped: $('o_help').checked ? $('help').value.trim() : '',
+      courses: $('o_course').checked ? [].map.call(document.querySelectorAll('[data-course]:checked'), function (x) { return x.getAttribute('data-course'); }) : [],
+      lab23: false, lab24: false, gemini: $('gem').checked, cert: $('cert').checked, certLink: $('certl').value.trim(),
+      link: $('lnk').value.trim(), takeaway: $('take').value.trim(), stuck: $('stuck').value.trim() };
+    if (!isRest && !data.link && !CHFILES.length) { msg.innerHTML = '<span style="color:#4a2023">Add your proof first: a photo, link, file or video.</span>'; return; }
+    if (!isRest && data.takeaway.length < 5) { msg.innerHTML = '<span style="color:#4a2023">Add one thing you learned first.</span>'; return; }
+    b.disabled = true; msg.innerHTML = '<span class="spin"></span> Saving...';
+    ppCall('checkin', [T, data]).then(function () { ppStore(dk, null); return ppCall('hub', [T]); }).then(function (h) { HUB = h; ckRender(); window.scrollTo({ top: 0, behavior: 'smooth' }); })
+      .catch(function (e) { b.disabled = false; msg.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; });
+  };
+}
+
+/* ================= Self-Check ================= */
+var COMPS = [[1, 'Picks the right AI tool for a work task and explains why', 'Right tool, and why', 'cast'], [2, 'Writes a structured prompt that works in two tries or fewer', 'Prompts that work fast', 'builds'], [3, 'Verifies AI output for accuracy, bias and fit before use', 'Verify before use', 'judgment'],
+  [4, 'Builds and documents one repeatable AI workflow', 'A repeatable workflow', 'workflow'], [5, 'Applies responsible-use rules (ETHICS gate)', 'ETHICS gate', 'rules'], [6, 'Explains his AI skills to a non-technical manager in 90 seconds', 'Explain it in 90 seconds', 'pitch']];
+var SCALE = '<b>1</b> Not yet <b>2</b> Developing <b>3</b> Proficient <b>4</b> Strong';
+function scView() {
+  app.innerHTML = tabbar() + '<div class="wrap"><div class="box"><span class="spin"></span> Loading...</div></div>'; bindShell();
+  ppCall('scMe', [T]).then(function (s) { SC = s; scRender(); }).catch(function (e) { app.querySelector('.box').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+}
+function scRender() {
+  var h;
+  if (SC.released) h = scResults();
+  else if (!SC.open) {
+    h = '<section class="box lockcard"><div class="ic">' + ICON.lock.replace(/14/g, '28') + '</div><div class="eyebrow" style="margin-top:14px">Session 4.3 | Online</div><h1 style="font-size:30px;margin-top:4px">Your self-check opens Friday, Dec 18</h1><p class="sub" style="max-width:620px;margin:8px auto 0">Six skills an employer can count on from day one. You will rate yourself 1 to 4 on each, then point to the Proof Packet piece that proves it. Get your pieces approved this week so your proof is ready.</p>' +
+      '<div style="text-align:left;max-width:640px;margin:20px auto 0;display:flex;flex-direction:column;gap:8px">' + COMPS.map(function (c) { return '<div class="card" style="cursor:default"><span class="dot" style="background:#0f6b58;color:#fff">' + c[0] + '</span><span class="nm">' + c[1] + '</span></div>'; }).join('') + '</div>' +
+      '<div class="row" style="justify-content:center;margin-top:20px"><button class="btn gold" data-go="pp">Work on my Proof Packet</button></div></section>';
+  } else {
+    var s = SC.self || { r: {}, proof: {}, why: {} };
+    var opts = function (c, cur) { return '<select data-pf="' + c + '" aria-label="My proof for competency ' + c + '"><option value="">Pick a piece</option>' + PP_PIECES.map(function (p) { var st = ME.pieces[p.k].status; return '<option value="' + p.k + '"' + (cur === p.k ? ' selected' : '') + '>' + p.name + (st === 'approved' ? ' (approved)' : '') + '</option>'; }).join('') + '</select>'; };
+    h = '<section class="box"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="eyebrow">Session 4.3 | Online</div><h1 style="font-size:30px;margin-top:4px">My competency self-check</h1><p class="sub">Six skills an employer can count on from day one. Rate yourself honestly, then point to the proof. A claim with no proof is just a claim.</p></div><div class="muted">' + SCALE + '</div></div>' +
+      (SC.self && SC.self.submitted ? '<div class="ok">Submitted. Your facilitators score the same six against the same proof, then release your results with a note. You can still update this until then.</div>' : '') +
+      '<div style="overflow-x:auto;margin-top:14px"><table class="sct" style="width:100%;border-collapse:collapse"><thead><tr><th>Day-one competency</th><th>My rating</th><th style="min-width:200px">My proof</th><th style="min-width:220px">Why (one line)</th></tr></thead><tbody>' +
+      COMPS.map(function (c) {
+        var n = c[0];
+        if (n === 5) return '<tr><td><b style="color:#0f6b58">5.</b> ' + c[1] + '</td><td><span class="tag" style="background:#eeeae3;color:#3a3530">Scored by your facilitator</span></td><td class="muted">ETHICS scenario gate (must pass)</td><td class="muted">No self-rating needed</td></tr>';
+        var r = s.r[n] || 0, pf = s.proof[n] || (SC.self ? '' : c[3]);
+        return '<tr><td><b style="color:#0f6b58">' + n + '.</b> ' + c[1] + '</td><td><div class="rate" role="group" aria-label="My rating for competency ' + n + '">' + [1, 2, 3, 4].map(function (x) { return '<button type="button" data-rt="' + n + ':' + x + '" class="' + (r === x ? 'on' : '') + '" aria-pressed="' + (r === x) + '">' + x + '</button>'; }).join('') + '</div></td><td>' + opts(n, pf) + '</td><td><input type="text" data-wy="' + n + '" value="' + ppEsc(s.why[n] || '') + '" aria-label="Why, competency ' + n + '"></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="row" style="justify-content:space-between;margin-top:18px"><p class="muted" style="max-width:560px;margin:0">Your proof options come from your Proof Packet pieces. Approved pieces make the strongest proof. Your facilitator scores the same six, then releases your results with a note.</p><div class="row"><button class="btn line" id="scs">Save</button><button class="btn gold" id="scb">Submit My Self-Check</button></div></div><div id="scmsg"></div></section>';
+  }
+  app.innerHTML = tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; bindShell();
+  [].forEach.call(document.querySelectorAll('[data-rt]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-rt').split(':'); [].forEach.call(document.querySelectorAll('[data-rt^="' + a[0] + ':"]'), function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); }; });
+  var sv = function (submit) {
+    var d = { r: {}, proof: {}, why: {} };
+    [1, 2, 3, 4, 6].forEach(function (n) { var on = document.querySelector('[data-rt^="' + n + ':"].on'); d.r[n] = on ? +on.getAttribute('data-rt').split(':')[1] : 0; d.proof[n] = document.querySelector('[data-pf="' + n + '"]').value; d.why[n] = document.querySelector('[data-wy="' + n + '"]').value.trim(); });
+    var m = document.getElementById('scmsg'); m.innerHTML = '<p class="muted"><span class="spin"></span> Saving...</p>';
+    ppCall('scSave', [T, d, submit]).then(function (r) { SC.self = r.self; scRender(); var mm = document.getElementById('scmsg'); if (mm && !submit) mm.innerHTML = '<div class="ok">Saved.</div>'; }).catch(function (e) { m.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+  };
+  var a = document.getElementById('scs'); if (a) a.onclick = function () { sv(false); };
+  var b = document.getElementById('scb'); if (b) b.onclick = function () { sv(true); };
+}
+function scResults() {
+  var R = SC.results, s = SC.self || { r: {} };
+  return '<section class="box" style="max-width:720px;width:100%;margin:0 auto"><div class="eyebrow">Released by your facilitators' + (SC.releasedAt ? ', ' + new Date(SC.releasedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '') + '</div><h1 style="font-size:30px;margin-top:4px">My results</h1>' +
+    '<div class="row" style="justify-content:space-between;margin-top:14px;border:1px solid #e3ded5;border-radius:12px;padding:16px 18px"><div><div class="eyebrow" style="color:#545455">Overall</div><div style="font-family:Archivo,Arial,sans-serif;font-size:34px;font-weight:800;color:#0f6b58">' + (R.overall != null ? R.overall + ' of 4' : 'Not scored yet') + '</div></div><span class="tag" style="font-size:13px;background:' + (R.ethics === 'passed' ? '#d8efe8;color:#0b4f41">ETHICS gate passed' : R.ethics === 'notyet' ? '#f6dcdc;color:#4a2023">ETHICS gate: not yet' : '#eeeae3;color:#545455">ETHICS gate pending') + '</span></div>' +
+    '<div style="margin-top:14px;display:flex;flex-direction:column;gap:14px">' + COMPS.filter(function (c) { return c[0] !== 5; }).map(function (c) { var a = R.avg[c[0]]; return '<div><div class="row" style="justify-content:space-between"><b>' + c[2] + '</b><span class="muted">You: ' + (s.r[c[0]] || '-') + ' | Facilitators: <b>' + (a != null ? a.toFixed(1) : '-') + '</b></span></div><div class="bar2"><span style="width:' + ((a || 0) / 4 * 100) + '%"></span></div></div>'; }).join('') + '</div>' +
+    (SC.note ? '<div class="notice" style="margin-top:16px;font-size:15px;line-height:22px;border-left:5px solid #ffbb00"><b>Facilitator note:</b> ' + ppEsc(SC.note) + '</div>' : '') + '</section>';
+}
+
+/* ================= Proof Packet ================= */
+function ppView() {
   var nav = '<nav class="list" aria-label="Proof Packet pieces"><h2 style="font-size:18px;margin-bottom:4px">Your 8 pieces</h2>' +
     PP_PIECES.map(function (p, i) {
       var s = PP_STATUS[ME.pieces[p.k].status] || PP_STATUS.todo;
       return '<button class="card' + (p.k === CUR ? ' on' : '') + '" data-k="' + p.k + '"><span class="dot" style="background:' + s[3] + ';color:' + s[4] + '">' + (i + 1) + '</span><span class="nm">' + p.name + '</span><span class="tag" style="background:' + s[1] + ';color:' + s[2] + '">' + s[0] + '</span></button>';
     }).join('') +
-    '<button class="card' + (CUR === 'out' ? ' on' : '') + '" data-k="out"><span class="dot" style="background:#14110f;color:#ffbb00">★</span><span class="nm">My finished packet</span><span class="tag" style="background:' + (ME.built ? '#d8efe8;color:#0b4f41">Ready' : '#eeeae3;color:#545455">After 8 approvals') + '</span></button>' +
-    '<div class="notice">When all 8 pieces are approved, your Proof Packet PDF, portfolio PDF, slide deck and social posts are made for you.</div></nav>';
-  app.innerHTML = tabs() + '<main>' + nav + '<section class="panel" id="panel"></section></main>'; bindTabs();
-  [].forEach.call(app.querySelectorAll('.card'), function (b) { b.onclick = function () { CUR = b.getAttribute('data-k'); render(); window.scrollTo({ top: document.getElementById('panel').offsetTop - 10, behavior: 'smooth' }); }; });
-  if (CUR === 'out') outView(); else pieceView();
+    '<div class="notice">When all 8 pieces are approved, Make It Yours unlocks: your Proof Packet PDF, portfolio PDF, slide deck and social posts are made for you.</div>' + supCard() + '</nav>';
+  app.innerHTML = tabbar() + '<main>' + nav + '<section class="panel" id="panel"></section></main>'; bindShell();
+  [].forEach.call(app.querySelectorAll('.card[data-k]'), function (b) { b.onclick = function () { CUR = b.getAttribute('data-k'); ppView(); window.scrollTo({ top: document.getElementById('panel').offsetTop - 10, behavior: 'smooth' }); }; });
+  pieceView();
 }
+function linkHref(u) { return u.charAt(0) === '?' ? location.pathname + u : u; }
 function pieceView() {
   var i = PP_PIECES.findIndex(function (p) { return p.k === CUR; }), P = PP_PIECES[i], d = ME.pieces[CUR], s = PP_STATUS[d.status] || PP_STATUS.todo;
   var locked = d.status === 'approved';
-  var h = '<div class="eyebrow">Piece ' + (i + 1) + ' of 8 | ' + s[0] + '</div><h1>' + P.name + '</h1><p class="sub">' + P.hint + '</p>';
-  if (d.note) h += '<div class="sec" style="margin-top:14px;padding-top:12px"><div class="muted" style="font-weight:700">Facilitator note</div><div class="note">' + ppEsc(d.note) + '</div></div>';
-  h += '<form id="pf" class="grid">' + P.fields.map(function (f) {
+  var badge = d.status === 'submitted' ? '<span class="tag" style="background:#fff3cc;color:#5c4300;font-size:13px;padding:8px 14px">A facilitator is reviewing</span>' : d.status === 'approved' ? '<span class="tag" style="background:#d8efe8;color:#0b4f41;font-size:13px;padding:8px 14px">Approved</span>' : d.status === 'changes' ? '<span class="tag" style="background:#f6dcdc;color:#4a2023;font-size:13px;padding:8px 14px">Changes asked</span>' : '';
+  var h = '<div class="row" style="justify-content:space-between;align-items:flex-start"><div style="flex:1 1 300px"><div class="eyebrow">Piece ' + (i + 1) + ' of 8 | ' + s[0] + '</div><h1>' + P.name + '</h1><p class="sub">' + P.hint + '</p></div>' + badge + '</div>';
+  if (d.status === 'changes' && d.note) h += '<div class="err"><b>Facilitator note:</b> ' + ppEsc(d.note) + '</div>';
+  if (P.help || P.links) h += '<div class="guide"><b>How to do it:</b> ' + (P.help || '') + (P.links ? '<div class="row" style="margin-top:8px">' + P.links.map(function (l) { var ext = l[1].charAt(0) !== '?'; return '<a href="' + linkHref(l[1]) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + l[0] + (ext ? ' &#8599;' : '') + '</a>'; }).join('<span class="muted">|</span>') + '</div>' : '') + '</div>';
+  var dis = locked ? ' disabled' : '';
+  if (P.custom === 'builds') h += buildsForm(d, dis);
+  else if (P.custom === 'cast') h += castForm(d, dis);
+  else h += '<form id="pf" class="grid">' + P.fields.map(function (f) {
     var v = ppEsc((d.f || {})[f[0]] || ''), id = 'f_' + f[0], area = f[2] === 'area';
     return '<div class="' + (area ? 'full' : '') + '"><label for="' + id + '">' + f[1] + '</label>' +
-      (area ? '<textarea id="' + id + '" name="' + f[0] + '"' + (locked ? ' disabled' : '') + '>' + v + '</textarea>' : '<input id="' + id + '" name="' + f[0] + '" type="' + (f[2] === 'url' ? 'url' : 'text') + '" value="' + v + '"' + (locked ? ' disabled' : '') + '>') + '</div>';
+      (area ? '<textarea id="' + id + '" name="' + f[0] + '"' + dis + '>' + v + '</textarea>' : '<input id="' + id + '" name="' + f[0] + '" type="' + (f[2] === 'url' ? 'url' : 'text') + '" value="' + v + '"' + dis + '>') + '</div>';
   }).join('') + '</form>';
-  if (P.files) {
-    h += '<div class="sec"><label>Proof: photos, documents or short videos</label><div class="files">' + d.files.map(function (f) {
+  var general = d.files.filter(function (f) { return !/^Build \d/.test(f.name); });
+  if (P.proof || general.length) {
+    h += '<div class="sec"><label>' + (P.proof || 'Files') + '</label><div class="files">' + general.map(function (f) {
       return '<div class="file"><span>' + ppEsc(f.name) + '</span><span><button data-open="' + f.id + '">Open</button>' + (locked ? '' : '<button data-rm="' + f.id + '">Remove</button>') + '</span></div>';
-    }).join('') + '</div>' + (locked ? '' : '<label class="drop" style="margin-top:8px" for="up">Add a photo, document or video (up to 25 MB)<input id="up" type="file" multiple style="display:none"></label>') + '<div id="upmsg"></div></div>';
+    }).join('') + '</div>' + (locked || !P.proof ? '' : '<label class="drop" style="margin-top:8px" for="up">Add a photo, document or video (up to 25 MB)<input id="up" type="file" multiple style="display:none"></label>') + '<div id="upmsg"></div></div>';
   }
-  if (!locked) h += '<div class="row" style="margin-top:20px"><button class="btn line" id="sv">Save</button><button class="btn gold" id="sb">Submit for review</button><span id="msg" class="muted"></span></div>';
-  else h += '<div class="ok">Approved by a facilitator. Nice work.</div>';
+  if (!locked) {
+    if (P.custom === 'builds') h += '<div class="row" style="margin-top:20px"><button class="btn gold" id="sv">Save Piece</button><button class="btn line" id="addb">Add Another Build</button><button class="btn teal" id="sb">Submit for Review</button><span id="msg" class="muted"></span></div>';
+    else h += '<div class="row" style="margin-top:20px"><button class="btn line" id="sv">Save</button><button class="btn gold" id="sb">Submit for Review</button><span id="msg" class="muted"></span></div>';
+  } else h += '<div class="ok">Approved by a facilitator. Nice work.</div>';
+  if (d.note && d.status !== 'changes') h += '<div class="sec"><div class="muted" style="font-weight:700">Facilitator note</div><div class="note">' + ppEsc(d.note) + '</div></div>';
   document.getElementById('panel').innerHTML = h;
-  if (locked) { bindFiles(); return; }
+  bindFiles();
+  if (P.custom === 'builds') bindBuilds(locked);
+  if (locked) return;
   document.getElementById('sv').onclick = function () { save(false); };
   document.getElementById('sb').onclick = function () { save(true); };
-  bindFiles();
   var up = document.getElementById('up'); if (up) up.onchange = function () { uploadAll([].slice.call(up.files)); };
+}
+/* ---- piece 5: one tinted card per build ---- */
+var BTINT = ['rgba(69,196,168,.4)', 'rgba(255,187,0,.4)', 'rgba(74,32,35,.28)', 'rgba(15,107,88,.32)', 'rgba(201,194,182,.6)'], NB = 1;
+function buildsForm(d, dis) {
+  var f = d.f || {}; NB = 1; for (var i = 1; i <= 5; i++) if (f['n' + i] || f['w' + i] || f['l' + i]) NB = i;
+  var h = '<form id="pf">';
+  for (var n = 1; n <= 5; n++) {
+    var sel = String(f['u' + n] || '').split(/\s*,\s*/).filter(Boolean), other = f['o' + n] || '';
+    var files = d.files.filter(function (x) { return x.name.indexOf('Build ' + n + ' ') === 0; });
+    h += '<div class="bcard" id="bc' + n + '" style="background:' + BTINT[n - 1] + ';display:' + (n <= NB ? 'block' : 'none') + '"><div class="bh"><h3>Build ' + n + '</h3>' + (n > 1 && !dis ? '<button type="button" class="btn ox" style="height:36px;padding:0 12px;font-size:13px" data-rmb="' + n + '">Remove</button>' : '') + '</div>' +
+      '<div class="grid" style="margin-top:10px"><div><label for="f_n' + n + '">What is it called?</label><input id="f_n' + n + '" name="n' + n + '" type="text" value="' + ppEsc(f['n' + n] || '') + '"' + dis + '></div>' +
+      '<div><label for="f_l' + n + '">Link or file</label><div class="row" style="flex-wrap:nowrap;gap:8px"><input id="f_l' + n + '" name="l' + n + '" type="url" placeholder="https://" value="' + ppEsc(f['l' + n] || '') + '"' + dis + '>' + (dis ? '' : '<label class="btn line" style="margin-top:5px;display:inline-flex;align-items:center;flex:none;height:44px" for="bu' + n + '">Upload<input id="bu' + n + '" data-bu="' + n + '" type="file" multiple style="display:none"></label>') + '</div></div>' +
+      '<div class="full"><label for="f_w' + n + '">What does it do, and for whom?</label><textarea id="f_w' + n + '" name="w' + n + '" style="min-height:70px"' + dis + '>' + ppEsc(f['w' + n] || '') + '</textarea></div>' +
+      '<div class="full"><label>Which AI tool did you use? Pick every one that applies.</label><div class="chips" data-tools="' + n + '">' + PP_TOOLS.concat(['Other']).map(function (t) {
+        var on = t === 'Other' ? !!other : sel.indexOf(t) >= 0; return '<label class="chip' + (on ? ' on' : '') + '"><input type="checkbox" value="' + t + '"' + (on ? ' checked' : '') + dis + '> ' + t + '</label>';
+      }).join('') + '</div><input type="text" id="f_o' + n + '" name="o' + n + '" placeholder="Name the other tool" value="' + ppEsc(other) + '" style="max-width:320px;display:' + (other ? 'block' : 'none') + '"' + dis + '></div>' +
+      '<div class="full"><label for="f_d' + n + '">What would you do differently?</label><input id="f_d' + n + '" name="d' + n + '" type="text" value="' + ppEsc(f['d' + n] || '') + '"' + dis + '></div></div>' +
+      '<div class="files" id="bf' + n + '">' + files.map(function (x) { return '<div class="file" style="background:rgba(255,255,255,.7)"><span>' + ppEsc(x.name) + '</span><span><button data-open="' + x.id + '">Open</button>' + (dis ? '' : '<button data-rm="' + x.id + '">Remove</button>') + '</span></div>'; }).join('') + '</div><div id="bum' + n + '"></div>' +
+      '<label class="own"><input type="checkbox" name="k' + n + '" value="yes"' + (f['k' + n] === 'yes' ? ' checked' : '') + dis + '> This is my own work, and it shares no one\'s private information.</label></div>';
+  }
+  return h + '</form>';
+}
+function bindBuilds(locked) {
+  [].forEach.call(document.querySelectorAll('[data-tools]'), function (g) {
+    g.onchange = function () { var n = g.getAttribute('data-tools'); [].forEach.call(g.querySelectorAll('input'), function (x) { x.parentNode.classList.toggle('on', x.checked); }); var o = g.querySelector('input[value="Other"]'); document.getElementById('f_o' + n).style.display = o.checked ? 'block' : 'none'; if (!o.checked) document.getElementById('f_o' + n).value = ''; };
+  });
+  if (locked) return;
+  var add = document.getElementById('addb');
+  var syncAdd = function () { add.style.display = NB >= 5 ? 'none' : ''; }; syncAdd();
+  add.onclick = function () { if (NB < 5) { NB++; var c = document.getElementById('bc' + NB); c.style.display = 'block'; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); document.getElementById('f_n' + NB).focus(); } syncAdd(); };
+  [].forEach.call(document.querySelectorAll('[data-rmb]'), function (b) {
+    b.onclick = function () {
+      var n = +b.getAttribute('data-rmb'), c = document.getElementById('bc' + n);
+      [].forEach.call(c.querySelectorAll('input[type=text],input[type=url],textarea'), function (x) { x.value = ''; });
+      [].forEach.call(c.querySelectorAll('input[type=checkbox]'), function (x) { x.checked = false; x.parentNode.classList.remove('on'); });
+      /* shift later builds up so there are no gaps */
+      for (var j = n; j < 5; j++) moveBuild(j + 1, j);
+      if (NB > 1) { document.getElementById('bc' + NB).style.display = 'none'; NB--; } syncAdd(); setMsg('Removed. Save the piece to keep the change.');
+    };
+  });
+  [].forEach.call(document.querySelectorAll('[data-bu]'), function (inp) {
+    inp.onchange = function () { var n = inp.getAttribute('data-bu'); uploadAll([].slice.call(inp.files), 'Build ' + n + ' - ', document.getElementById('bum' + n)); };
+  });
+}
+function moveBuild(from, to) {
+  ['n', 'l', 'w', 'o', 'd'].forEach(function (k) { var a = document.getElementById('f_' + k + from), b = document.getElementById('f_' + k + to); b.value = a.value; a.value = ''; });
+  var ga = document.querySelector('[data-tools="' + from + '"]'), gb = document.querySelector('[data-tools="' + to + '"]');
+  [].forEach.call(gb.querySelectorAll('input'), function (x) { var src = ga.querySelector('input[value="' + x.value + '"]'); x.checked = src.checked; x.parentNode.classList.toggle('on', x.checked); src.checked = false; src.parentNode.classList.remove('on'); });
+  document.getElementById('f_o' + to).style.display = document.getElementById('f_o' + to).value ? 'block' : 'none';
+  var ka = document.querySelector('[name="k' + from + '"]'), kb = document.querySelector('[name="k' + to + '"]'); kb.checked = ka.checked; ka.checked = false;
+}
+/* ---- piece 8: one role per row ---- */
+var ROLES = [['The All-Rounder', 'First drafts and general questions'], ['The Editor', 'Long writing, tone, thinking it through'], ['The Researcher', 'Quick facts and sources'], ['The Office Assistant', 'Word, Outlook and Teams']];
+function castForm(d, dis) {
+  var f = d.f || {};
+  return '<datalist id="toollist">' + PP_TOOLS.map(function (t) { return '<option value="' + t + '">'; }).join('') + '</datalist><form id="pf" style="margin-top:14px"><div class="castrow" style="padding-top:0"><span class="muted" style="font-weight:700">Role</span><span class="muted" style="font-weight:700">My tool</span><span class="muted" style="font-weight:700">Why I chose it</span></div>' +
+    ROLES.map(function (r, i) {
+      var n = i + 1;
+      return '<div class="castrow"><div class="role">' + r[0] + '<small>' + r[1] + '</small></div><div><label for="f_t' + n + '">My tool</label><input id="f_t' + n + '" name="t' + n + '" type="text" list="toollist" aria-label="' + r[0] + ': my tool" value="' + ppEsc(f['t' + n] || '') + '"' + dis + '></div><div><label for="f_w' + n + '">Why I chose it</label><input id="f_w' + n + '" name="w' + n + '" type="text" aria-label="' + r[0] + ': why I chose it" value="' + ppEsc(f['w' + n] || '') + '"' + dis + '></div></div>';
+    }).join('') + '</form>';
 }
 function bindFiles() {
   [].forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.onclick = function () { b.textContent = 'Opening...'; ppCall('file', [T, b.getAttribute('data-open')]).then(function (f) { ppDownload(f); b.textContent = 'Open'; }).catch(function (e) { alertMsg(e.message); }); }; });
-  [].forEach.call(document.querySelectorAll('[data-rm]'), function (b) { b.onclick = function () { ppCall('removeFile', [T, CUR, b.getAttribute('data-rm')]).then(function (p) { ME.pieces[CUR] = p; render(); }); }; });
+  [].forEach.call(document.querySelectorAll('[data-rm]'), function (b) { b.onclick = function () { ppCall('removeFile', [T, CUR, b.getAttribute('data-rm')]).then(function (p) { ME.pieces[CUR] = p; pieceView(); }); }; });
 }
-function fields() { var o = {}; [].forEach.call(document.querySelectorAll('#pf [name]'), function (e) { o[e.name] = e.value.trim(); }); return o; }
+function fields() {
+  var o = {};
+  [].forEach.call(document.querySelectorAll('#pf [name]'), function (e) { if (e.type === 'checkbox') { if (e.checked) o[e.name] = 'yes'; } else o[e.name] = e.value.trim(); });
+  [].forEach.call(document.querySelectorAll('[data-tools]'), function (g) { var n = g.getAttribute('data-tools'); o['u' + n] = [].map.call(g.querySelectorAll('input:checked'), function (x) { return x.value === 'Other' ? (o['o' + n] ? 'Other: ' + o['o' + n] : '') : x.value; }).filter(Boolean).join(', '); });
+  return o;
+}
 function setMsg(t, cls) { var m = document.getElementById('msg'); if (m) { m.className = cls || 'muted'; m.innerHTML = t; } }
 function alertMsg(t) { var u = document.getElementById('upmsg') || document.getElementById('msg'); if (u) u.innerHTML = '<div class="err">' + ppEsc(t) + '</div>'; }
 function save(submit) {
-  if (BUSY) return; BUSY = true; setMsg('<span class="spin"></span> Saving...');
-  ppCall('save', [T, CUR, fields()]).then(function (p) {
+  if (BUSY) return;
+  var f = fields();
+  if (submit && CUR === 'builds') {
+    var bad = []; for (var n = 1; n <= 5; n++) if (f['n' + n]) { if (!f['u' + n]) bad.push('Build ' + n + ': pick at least one AI tool'); if (f['k' + n] !== 'yes') bad.push('Build ' + n + ': check the own-work box'); }
+    if (!f.n1) bad.unshift('Add at least one build');
+    if (bad.length) { setMsg('<span style="color:#4a2023">' + bad.join('. ') + '.</span>'); return; }
+  }
+  BUSY = true; setMsg('<span class="spin"></span> Saving...');
+  ppCall('save', [T, CUR, f]).then(function (p) {
     ME.pieces[CUR] = p; return submit ? ppCall('submit', [T, CUR]) : p;
   }).then(function (p) {
-    ME.pieces[CUR] = p; BUSY = false; render();
-    var i = PP_PIECES.findIndex(function (x) { return x.k === CUR; });
+    ME.pieces[CUR] = p; BUSY = false; ppView();
     setMsg(submit ? 'Submitted. A facilitator will review it, usually within a day.' : 'Saved.', 'ok');
   }).catch(function (e) { BUSY = false; setMsg(ppEsc(e.message), 'err'); });
 }
@@ -121,10 +478,10 @@ function shrink(file) {
     img.onerror = function () { res(file); }; img.src = url;
   });
 }
-function uploadAll(list) {
-  var box = document.getElementById('upmsg');
+function uploadAll(list, prefix, box) {
+  box = box || document.getElementById('upmsg');
   var next = function () {
-    if (!list.length) { load(); return; }
+    if (!list.length) { ppCall('me', [T]).then(function (m) { ME = m; ppView(); }); return; }
     var f = list.shift();
     if (f.size > 25 * 1024 * 1024) { box.innerHTML = '<div class="err">' + ppEsc(f.name) + ' is over 25 MB. For a long video, paste a link instead.</div>'; return next(); }
     box.innerHTML = '<p class="muted"><span class="spin"></span> Uploading ' + ppEsc(f.name) + '...</p>';
@@ -132,7 +489,7 @@ function uploadAll(list) {
       var r = new FileReader();
       r.onload = function () {
         var b64 = String(r.result).split(',')[1];
-        ppCall('save', [T, CUR, fields()]).then(function () { return ppCall('upload', [T, CUR, g.name, g.type, b64]); })
+        ppCall('save', [T, CUR, fields()]).then(function () { return ppCall('upload', [T, CUR, (prefix || '') + g.name, g.type, b64]); })
           .then(next).catch(function (e) { box.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
       };
       r.readAsDataURL(g);
@@ -140,123 +497,112 @@ function uploadAll(list) {
   };
   next();
 }
+
+/* ================= Make It Yours ================= */
+function myView() {
+  var h;
+  if (!ME.built) {
+    var n = counts();
+    h = '<section class="box lockcard"><div class="ic">' + ICON.lock.replace(/14/g, '28') + '</div><div class="eyebrow" style="margin-top:14px">Unlocks after 8 approvals | ' + n + ' of 8 so far</div><h1 style="font-size:30px;margin-top:4px">Make It Yours</h1><p class="sub" style="max-width:640px;margin:8px auto 0">When a facilitator approves all 8 pieces, this is where you shape your Proof Packet with the CRAFT framework, then download your packet, portfolio, slide deck and social posts.</p>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;max-width:820px;margin:22px auto 0;text-align:left">' +
+      [['C', 'Context', 'Who will read your packet'], ['R', 'Role', 'The job you are going for'], ['A', 'Ask', 'What you want them to do next'], ['F', 'Format', 'Your theme, accent color and photo'], ['T', 'Tone', 'How you want to sound']].map(function (x) { return '<div class="card" style="cursor:default;flex-direction:column;align-items:flex-start;gap:4px"><span class="dot" style="background:#ffbb00;color:#14110f">' + x[0] + '</span><b>' + x[1] + '</b><span class="muted">' + x[2] + '</span></div>'; }).join('') +
+      '</div><div class="bar" style="width:min(420px,90%);margin:22px auto 0;background:#eeeae3;height:12px"><span style="width:' + (n / 8 * 100) + '%;height:12px"></span></div><div class="row" style="justify-content:center;margin-top:18px"><button class="btn gold" data-go="pp">Finish my pieces</button></div></section>';
+    app.innerHTML = tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; bindShell(); return;
+  }
+  app.innerHTML = tabbar() + '<div class="wrap"><section class="panel" id="panel" style="flex:none"></section>' + supCard() + '</div>'; bindShell(); outView();
+}
 function outView() {
   var P = document.getElementById('panel');
-  if (!ME.built) {
-    P.innerHTML = '<div class="eyebrow">Your finished packet</div><h1>Almost there</h1><p class="sub">When a facilitator approves all 8 pieces, this page fills in with your Proof Packet PDF, your portfolio PDF, a slide deck you can present and share, and posts ready for social media.</p><p class="sub"><b>' + counts() + ' of 8</b> approved so far.</p>';
-    return;
-  }
   var deck = location.origin + location.pathname.replace(/packet\.html$/, '') + 'deck.html?s=' + (ME.share || '');
   var h = '<div class="eyebrow">All 8 pieces approved</div><h1>Your packet is ready</h1><p class="sub">Your AI-Ready Professional badge and certificate come by email after graduation.</p>' +
     '<div class="sec"><h2 style="font-size:18px">Download</h2><div class="files">' + ME.built.files.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span><button data-open="' + f.id + '">Open</button></div>'; }).join('') + '</div></div>' +
     '<div class="sec"><h2 style="font-size:18px">Your slide deck</h2><p class="sub">Present it in an interview, or send the link.</p>' +
-    (ME.share ? '<div class="row" style="margin-top:10px"><a class="btn gold" style="display:inline-flex;align-items:center;text-decoration:none" href="' + deck + '" target="_blank" rel="noopener">Open deck</a><button class="btn line" id="cp">Copy link</button><button class="btn ox" id="st">Stop sharing</button></div>' :
-      '<div class="row" style="margin-top:10px"><button class="btn gold" id="sh">Turn on sharing</button></div>') + '</div>' +
-    '<div class="sec"><h2 style="font-size:18px">Post it</h2>' + ME.built.posts.map(function (p, i) { return '<div style="margin-top:10px"><b>' + p.ch + '</b><div class="post" id="po' + i + '">' + ppEsc(p.text) + '</div><button class="btn line" style="height:40px;margin-top:6px" data-copy="po' + i + '">Copy text</button></div>'; }).join('') + '</div>' +
+    (ME.share ? '<div class="row" style="margin-top:10px"><a class="btn gold" style="display:inline-flex;align-items:center;text-decoration:none" href="' + deck + '" target="_blank" rel="noopener">Open Deck</a><button class="btn line" id="cp">Copy Link</button><button class="btn ox" id="st">Stop Sharing</button></div>' :
+      '<div class="row" style="margin-top:10px"><button class="btn gold" id="sh">Turn On Sharing</button></div>') + '</div>' +
+    '<div class="sec"><h2 style="font-size:18px">Post it</h2>' + ME.built.posts.map(function (p, i) { return '<div style="margin-top:10px"><b>' + p.ch + '</b><div class="post" id="po' + i + '">' + ppEsc(p.text) + '</div><button class="btn line" style="height:40px;margin-top:6px" data-copy="po' + i + '">Copy Text</button></div>'; }).join('') + '</div>' +
     '<div class="sec"><h2 style="font-size:18px">Your next credential</h2><div class="row" style="margin-top:8px"><a href="https://aws.amazon.com/certification/certified-ai-practitioner/" target="_blank" rel="noopener">AWS Certified AI Practitioner</a><a href="https://www.comptia.org/certifications/data" target="_blank" rel="noopener">CompTIA Data+</a></div></div>' +
     '<div class="sec"><h2 style="font-size:18px">Say thanks with a review</h2><p class="sub">A short Google review helps the next cohort find this program.</p><div class="row" style="margin-top:10px"><a class="btn line" style="display:inline-flex;align-items:center;text-decoration:none" href="https://g.page/r/CZF-bNNrCjjGEBM/review" target="_blank" rel="noopener">Review Know More</a></div><p class="muted" style="margin-top:8px">The Mumineen CDC review link is coming soon.</p></div>';
   P.innerHTML = h; bindFiles();
   var cp = document.getElementById('cp'); if (cp) cp.onclick = function () { navigator.clipboard.writeText(deck); cp.textContent = 'Copied'; };
-  var sh = document.getElementById('sh'); if (sh) sh.onclick = function () { ppCall('share', [T, true]).then(function (s) { ME.share = s; render(); }); };
-  var st = document.getElementById('st'); if (st) st.onclick = function () { ppCall('share', [T, false]).then(function () { ME.share = null; render(); }); };
+  var sh = document.getElementById('sh'); if (sh) sh.onclick = function () { ppCall('share', [T, true]).then(function (s) { ME.share = s; myView(); }); };
+  var st = document.getElementById('st'); if (st) st.onclick = function () { ppCall('share', [T, false]).then(function () { ME.share = null; myView(); }); };
   [].forEach.call(document.querySelectorAll('[data-copy]'), function (b) { b.onclick = function () { navigator.clipboard.writeText(document.getElementById(b.getAttribute('data-copy')).textContent); b.textContent = 'Copied'; }; });
 }
 
-function tabs() {
-  var on = 'background:#14110f;color:#ffbb00', off = 'background:#fff;color:#14110f;border:1px solid #e3ded5';
-  return '<div style="max-width:1180px;margin:0 auto;padding:16px 20px 0;display:flex;gap:8px;flex-wrap:wrap">' +
-    '<button class="btn" data-tab="pp" style="height:42px;' + (VIEW === 'pp' ? on : off) + '">My Proof Packet</button>' +
-    '<button class="btn" data-tab="ch" style="height:42px;' + (VIEW === 'ch' ? on : off) + '">Study Challenge</button></div>';
-}
-function bindTabs() {
-  [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.onclick = function () { VIEW = b.getAttribute('data-tab'); history.replaceState(null, '', location.pathname + (VIEW === 'ch' ? '?v=challenge' : '')); render(); }; });
-}
-var CH = null, BOARD = null, CHFILES = [];
-function chView() {
-  app.innerHTML = tabs() + '<main><section class="panel" style="flex:1 1 100%"><span class="spin"></span> Loading the Study Challenge...</section></main>'; bindTabs();
-  Promise.all([ppCall('chMe', [T]), ppCall('board', [T])]).then(function (r) { CH = r[0]; BOARD = r[1]; CHFILES = (CH.mine && CH.mine.files) || []; chRender(); })
-    .catch(function (e) { app.querySelector('.panel').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
-}
-function chLeft() {
-  var ms = CH.end - Date.now(); if (ms <= 0) return 'Closed';
-  var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5);
-  return (d ? d + 'd ' : '') + h + 'h left';
-}
-function chRender() {
-  var t = CH.totals, me = BOARD.filter(function (x) { return x.me; })[0] || { rank: '-' };
-  var stat = function (n, l) { return '<div class="card" style="cursor:default;flex:1 1 140px;flex-direction:column;align-items:flex-start;gap:2px"><span style="font-family:Archivo,Arial,sans-serif;font-size:26px;font-weight:800;color:#0f6b58">' + n + '</span><span class="muted">' + l + '</span></div>'; };
-  var h = '<div style="flex:1 1 100%;display:flex;gap:10px;flex-wrap:wrap">' + stat(t.verified, 'verified points') + stat('+' + t.pending, 'waiting to verify') + stat('#' + me.rank, 'your rank') + stat(t.streak + (t.streak === 1 ? ' day' : ' days'), 'streak') + stat(t.courses + ' of 8', 'Google courses') + stat(chLeft(), 'ends Sat 9:30 AM') + '</div>';
-  h += '<section class="panel" id="chform" style="flex:999 1 560px"></section>';
-  h += '<nav class="list" style="flex:1 1 320px"><h2 style="font-size:18px">Leaderboard</h2><div class="muted" style="margin-bottom:4px">Verified points. Updates every night after check-ins are verified.</div>' + chBoardHtml() + chRules() + '</nav>';
-  app.innerHTML = tabs() + '<main>' + h + '</main>'; bindTabs();
-  chForm();
-}
-function chBoardHtml() {
-  var top = BOARD.slice(0, 10), me = BOARD.filter(function (x) { return x.me; })[0];
-  var col = ['#ffbb00', '#45c4a8', '#c9c2b6'];
-  var rows = top.map(function (x, i) {
-    var dot = i < 3 && x.points > 0 ? 'background:' + col[i] + ';color:#14110f' : 'background:#eeeae3;color:#545455';
-    return '<div class="card" style="cursor:default' + (x.me ? ';background:#e7f4f0;border-color:#0f6b58' : '') + '"><span class="dot" style="' + dot + '">' + x.rank + '</span><span class="nm">' + ppEsc(x.name) + (x.me ? ' (you)' : '') + '<span class="muted" style="display:block;font-weight:400">' + x.courses + ' of 8 courses' + (x.streak > 1 ? ' | ' + x.streak + '-day streak' : '') + '</span></span><span class="tag" style="background:#14110f;color:#ffbb00">' + x.points + '</span></div>';
-  }).join('');
-  if (me && top.indexOf(me) < 0) rows += '<div class="muted" style="text-align:center">...</div><div class="card" style="cursor:default;background:#e7f4f0;border-color:#0f6b58"><span class="dot" style="background:#eeeae3;color:#545455">' + me.rank + '</span><span class="nm">' + ppEsc(me.name) + ' (you)</span><span class="tag" style="background:#14110f;color:#ffbb00">' + me.points + '</span></div>';
-  return rows;
-}
-function chRules() {
-  var r = [['Daily check-in with proof', '10'], ['Each module finished', '10'], ['Each Google course finished', '50'], ['Gemini lab with a takeaway', '15'], ['Lab 2.3 and Lab 2.4', '40 each'], ['Each Proof Packet piece approved', '30'], ['3-day streak', '+25'], ['5-day streak', '+50'], ['Helping a brother get unstuck', '10 (up to 3)'], ['Full Google certificate by Sat 9:30 AM', '+150']];
-  return '<details class="card" style="display:block;cursor:pointer"><summary style="font-weight:700">How points work</summary><table style="width:100%;margin-top:8px;font-size:14px">' + r.map(function (x) { return '<tr><td style="padding:4px 0">' + x[0] + '</td><td style="text-align:right;font-weight:700">' + x[1] + '</td></tr>'; }).join('') + '</table><p class="muted" style="margin:8px 0 0">One rest day a week keeps your streak alive. Points count once a facilitator verifies your check-in.</p></details>';
-}
-function chForm(edit) {
-  var P = document.getElementById('chform'), c = CH.mine;
-  var week = Object.keys(CH.days).sort().map(function (d) { var x = CH.days[d], s = x.status === 'verified' ? ['#0f6b58', '#fff', 'Verified'] : x.status === 'rejected' ? ['#4a2023', '#fff', 'Needs a fix'] : x.rest ? ['#eeeae3', '#545455', 'Rest day'] : ['#ffbb00', '#14110f', 'Waiting']; return '<span class="tag" style="background:' + s[0] + ';color:' + s[1] + '">' + d.slice(5).replace('-', '/') + ' ' + s[2] + (x.points ? ' +' + x.points : '') + '</span>'; }).join(' ');
-  var head = '<div class="eyebrow">Today, ' + new Date(CH.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + ' | Due by 8 PM</div>';
-  if (CH.end < Date.now()) { P.innerHTML = head + '<h1>The challenge is closed</h1><p class="sub">Final standings are on the leaderboard. See you Saturday.</p>'; return; }
-  if (c && c.status && c.status !== 'draft' && !edit) {
-    var st = c.status === 'verified' ? 'Verified' : c.status === 'rejected' ? 'Needs a fix' : 'Waiting for a facilitator to verify';
-    P.innerHTML = head + '<h1>You checked in today.</h1><p class="sub"><b>' + st + '</b>' + (c.points ? ' | +' + c.points + ' points' : '') + '</p>' + (c.note ? '<div class="note"><b>Facilitator note:</b> ' + ppEsc(c.note) + '</div>' : '') +
-      (c.status !== 'verified' ? '<div class="row" style="margin-top:14px"><button class="btn line" id="ed">Edit today\'s check-in</button></div>' : '') +
-      '<div class="sec"><label>My week</label><div class="row" style="margin-top:6px">' + (week || '<span class="muted">No check-ins yet.</span>') + '</div></div>';
-    var ed = document.getElementById('ed'); if (ed) ed.onclick = function () { chForm(true); };
-    return;
-  }
-  var v = c || {}, ck = function (id, on, label) { return '<label style="display:flex;gap:10px;align-items:center;font-weight:600;min-height:40px"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + ' style="width:22px;height:22px"> ' + label + '</label>'; };
-  var h = head + '<h1>Daily check-in</h1><p class="sub">Tell us what you finished today and show the proof. Takes 2 minutes.</p>';
-  h += '<div class="sec" style="margin-top:14px">' + ck('rest', v.rest, 'Today is my rest day (one per week keeps your streak)') + '</div>';
-  h += '<div id="work"><div class="grid"><div><label for="mods">Modules I finished today</label><input id="mods" type="text" inputmode="numeric" value="' + (v.modules || '') + '" placeholder="0"></div>' +
-    '<div><label for="help">I helped a brother get unstuck (his first name)</label><input id="help" type="text" value="' + ppEsc(v.helped || '') + '"></div></div>';
-  h += '<label style="margin-top:16px">Google courses I finished today</label><div class="row" style="margin-top:6px">' + CH.courses.map(function (x, i) { var on = (v.courses || []).indexOf(x) >= 0; return '<label class="chip" style="display:inline-flex;gap:6px;align-items:center;border:1px solid #cfc8bc;border-radius:999px;padding:8px 12px;font-size:14px;background:#fff"><input type="checkbox" data-course="' + ppEsc(x) + '"' + (on ? ' checked' : '') + '> ' + (i + 1) + '. ' + ppEsc(x) + '</label>'; }).join('') + '</div>';
-  h += '<label style="margin-top:16px">Labs I finished today</label>' + ck('l23', v.lab23, 'Lab 2.3') + ck('l24', v.lab24, 'Lab 2.4') + ck('gem', v.gemini, 'A Gemini lab');
-  h += ck('cert', v.cert, 'I earned my Google AI Professional Certificate') + '<div id="certrow" style="display:' + (v.cert ? 'block' : 'none') + '"><label for="certl">Certificate link</label><input id="certl" type="url" value="' + ppEsc(v.certLink || '') + '"></div>';
-  h += '<div class="sec"><label for="lnk">Proof: a link (Coursera progress, a screenshot link, your work)</label><input id="lnk" type="url" value="' + ppEsc(v.link || '') + '" placeholder="https://">' +
-    '<div class="files" id="chfiles">' + CHFILES.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span></div>'; }).join('') + '</div>' +
-    '<label class="drop" style="margin-top:8px" for="chup">Or add a photo, document or short video<input id="chup" type="file" multiple style="display:none"></label><div id="chupmsg"></div></div>';
-  h += '<div class="grid"><div class="full"><label for="take">My takeaway today (one line)</label><textarea id="take" style="min-height:64px">' + ppEsc(v.takeaway || '') + '</textarea></div>' +
-    '<div class="full"><label for="stuck">Stuck on anything? (optional, a facilitator will see it tonight)</label><textarea id="stuck" style="min-height:56px">' + ppEsc(v.stuck || '') + '</textarea></div></div></div>';
-  h += '<div class="row" style="margin-top:18px"><button class="btn gold" id="chsub">Submit my check-in</button><span id="chmsg" class="muted"></span></div>';
-  P.innerHTML = h;
-  var rest = document.getElementById('rest'), work = document.getElementById('work');
-  var sync = function () { work.style.opacity = rest.checked ? .4 : 1; work.style.pointerEvents = rest.checked ? 'none' : 'auto'; }; rest.onchange = sync; sync();
-  document.getElementById('cert').onchange = function () { document.getElementById('certrow').style.display = this.checked ? 'block' : 'none'; };
-  document.getElementById('chup').onchange = function () {
-    var list = [].slice.call(this.files), box = document.getElementById('chupmsg');
-    var next = function () {
-      if (!list.length) { box.innerHTML = ''; return; }
-      var f = list.shift(); if (f.size > 25 * 1024 * 1024) { box.innerHTML = '<div class="err">' + ppEsc(f.name) + ' is over 25 MB. Paste a link instead.</div>'; return next(); }
-      box.innerHTML = '<p class="muted"><span class="spin"></span> Uploading ' + ppEsc(f.name) + '...</p>';
-      shrink(f).then(function (g) { var r = new FileReader(); r.onload = function () { ppCall('uploadProof', [T, g.name, g.type, String(r.result).split(',')[1]]).then(function (rec) { CHFILES.push(rec); document.getElementById('chfiles').innerHTML += '<div class="file"><span>' + ppEsc(rec.name) + '</span></div>'; next(); }).catch(function (e) { box.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; }); }; r.readAsDataURL(g); });
-    }; next();
+/* ================= Labs 2.3 and 2.4 ================= */
+var CHARS = [['The All-Rounder', 'ChatGPT', '#0f6b58', 'you need a first draft or a general answer, fast.', 'good at everything, best at nothing. Check the details.', 'https://chatgpt.com'],
+  ['The Editor', 'Claude', '#4a2023', 'the words matter: tone, long writing, thinking a problem through.', 'polished writing can hide a wrong fact.', 'https://claude.ai'],
+  ['The Researcher', 'Gemini', '#14110f', 'you need quick facts, or something from Google search, Gmail or Drive.', 'sounds sure even when wrong. Open the sources.', 'https://gemini.google.com'],
+  ['The Office Assistant', 'Copilot', '#8a6100', 'your work already lives in Word, Outlook or Teams.', 'only as good as the files it can see.', 'https://copilot.microsoft.com']];
+var LAB = null, LABN = '23';
+function labView(n) {
+  LABN = n; if (!HUB) return loadHub(function () { labView(n); });
+  LAB = HUB.labs['l' + n] || { f: {}, files: [] };
+  var f = LAB.f || {}, done = LAB.done, v = function (k) { return ppEsc(f[k] || ''); };
+  var toolSel = function (id, label, cur) { return '<div><label for="' + id + '">' + label + '</label><select id="' + id + '" data-lf="' + id + '"><option value="">Pick a tool</option>' + PP_TOOLS.map(function (t) { return '<option' + (cur === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>'; };
+  var cast = '<div class="chars">' + CHARS.map(function (c) { return '<div class="char" style="background:' + c[2] + '"><div class="tl">' + c[1] + '</div><div class="r">' + c[0] + '</div><p><b>Reach for him when</b> ' + c[3] + '</p><p><b>Watch for:</b> ' + c[4] + '</p><p><a href="' + c[5] + '" target="_blank" rel="noopener" style="color:#ffbb00;font-weight:700">Open ' + c[1] + ' &#8599;</a></p></div>'; }).join('') + '</div><p class="muted" style="margin-top:8px">Cast as of December 2026. Tools change every few months: the job stays, the actor can change. If your Researcher at work is a different tool, that is fine, as long as it passes VERIFY.</p>';
+  var craft = function (pre) {
+    var c = [['c', 'Context', 'What is going on? Who is it for?'], ['r', 'Role', 'Who should the AI act as?'], ['a', 'Ask', 'What exactly do you want?'], ['fm', 'Format', 'Bullets, an email, a table? How long?'], ['tn', 'Tone', 'Warm, direct, professional?']];
+    return '<div class="grid">' + c.map(function (x) { return '<div class="full"><label for="' + pre + x[0] + '"><span style="color:#0f6b58">' + x[1].charAt(0) + '</span>' + x[1].slice(1) + ': <span class="muted" style="font-weight:400">' + x[2] + '</span></label><input id="' + pre + x[0] + '" data-lf="' + pre + x[0] + '" type="text" value="' + v(pre + x[0]) + '"></div>'; }).join('') + '</div><div class="prompt" id="pv">' + ppEsc(f.prompt || '') + '</div><div class="row" style="margin-top:8px"><button type="button" class="btn line" id="cpp" style="height:40px">Copy Prompt</button></div>';
   };
-  document.getElementById('chsub').onclick = function () {
-    var b = this, msg = document.getElementById('chmsg'), isRest = rest.checked;
-    var data = { rest: isRest, modules: document.getElementById('mods').value, helped: document.getElementById('help').value.trim(),
-      courses: [].map.call(document.querySelectorAll('[data-course]:checked'), function (x) { return x.getAttribute('data-course'); }),
-      lab23: document.getElementById('l23').checked, lab24: document.getElementById('l24').checked, gemini: document.getElementById('gem').checked,
-      cert: document.getElementById('cert').checked, certLink: document.getElementById('certl').value.trim(),
-      link: document.getElementById('lnk').value.trim(), takeaway: document.getElementById('take').value.trim(), stuck: document.getElementById('stuck').value.trim() };
-    if (!isRest && !data.link && !CHFILES.length) { msg.innerHTML = '<span style="color:#4a2023">Add a link or a file as proof first.</span>'; return; }
-    if (!isRest && data.takeaway.length < 5) { msg.innerHTML = '<span style="color:#4a2023">Add your one-line takeaway first.</span>'; return; }
-    b.disabled = true; msg.innerHTML = '<span class="spin"></span> Saving...';
-    ppCall('checkin', [T, data]).then(function (r) { CH = r; return ppCall('board', [T]); }).then(function (bd) { BOARD = bd; chRender(); })
-      .catch(function (e) { b.disabled = false; msg.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; });
+  var step = function (k, title, body) { return '<div class="labstep"><div class="k">' + k + '</div><h3>' + title + '</h3>' + body + '</div>'; };
+  var h = '<section class="box"><a href="#" data-go="ch" style="font-weight:700;font-size:14px">&larr; Back to the Study Challenge</a>';
+  if (n === '23') {
+    h += '<div class="eyebrow" style="margin-top:12px">Lab 2.3 | About 30 minutes | Solo or with your pod</div><h1 style="font-size:32px;margin-top:4px">Meet the characters</h1><p class="sub">Four AI tools, cast as the team you would hand work to. Pick the job you do most, predict which character fits it, then test your prediction. Your answers save as you go.</p>' +
+      step('Frame | Step 1', 'Meet the cast', cast) +
+      step('Step 2', 'Pick the job you do most', '<label for="job" style="margin-top:8px">The work task I do most (one line)</label><input id="job" data-lf="job" type="text" placeholder="Example: writing the weekly update for my supervisor" value="' + v('job') + '">') +
+      step('Step 3', 'Predict which character fits it', '<div class="grid"><div><label for="predict">My prediction</label><select id="predict" data-lf="predict"><option value="">Pick a character</option>' + CHARS.map(function (c) { var o = c[0] + ' (' + c[1] + ')'; return '<option' + (f.predict === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div><div class="full"><label for="why">Why I think he fits</label><input id="why" data-lf="why" type="text" value="' + v('why') + '"></div></div>') +
+      step('Step 4', 'Write one CRAFT prompt for that job', craft('p')) +
+      step('Facilitate Action | Step 5', 'Run it in your pick and in one other tool', '<p class="sub">Paste the same prompt into both. Do not edit the answers. Compare.</p><div class="grid">' + toolSel('tool2', 'The other tool I tried', f.tool2) + '<div><label for="link">Proof (optional): share link or screenshot</label><input id="link" data-lf="link" type="url" placeholder="https://" value="' + v('link') + '"></div></div>' + labFiles()) +
+      step('Debrief | Step 6', 'Your one-sentence verdict', '<label for="verdict" style="margin-top:8px">Was your prediction right? Which tool won for this job, and why?</label><textarea id="verdict" data-lf="verdict" style="min-height:64px">' + v('verdict') + '</textarea>') +
+      '<div class="note" style="margin-top:20px"><b>Next:</b> Lab 2.4 puts three of the characters on trial with one prompt. Bring both labs to Saturday.</div>';
+  } else {
+    var sc = function (i) { return '<div><label>Score</label><div class="rate" style="margin-top:6px">' + [3, 2, 1].map(function (x) { return '<button type="button" data-sc="' + i + ':' + x + '" class="' + (+f['score' + i] === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div></div>'; };
+    h += '<div class="eyebrow" style="margin-top:12px">Lab 2.4 | About 45 minutes | Solo or with your pod</div><h1 style="font-size:32px;margin-top:4px">Put the characters on trial</h1><p class="sub">One prompt, three tools, no edits. VERIFY one fact from each answer, score each one, then name your own cast. Your cast fills in My cast in your Proof Packet. Your answers save as you go.</p>' +
+      step('Frame | Step 1', 'Write one prompt for all three', '<p class="sub">Use the job from Lab 2.3, or a new one. Build it with CRAFT.</p>' + craft('q')) +
+      step('Facilitate Action | Step 2', 'Run it in three tools, no edits', '<p class="sub">Paste the exact same prompt into each tool. Then pick one fact from each answer and check it with VERIFY: open a real source and see if it holds up.</p>' +
+        [1, 2, 3].map(function (i) { return '<div class="bcard" style="background:' + BTINT[i - 1] + '"><h3>Tool ' + i + '</h3><div class="grid" style="margin-top:8px">' + toolSel('tool' + i, 'Tool', f['tool' + i]) + sc(i) + '<div class="full"><label for="fact' + i + '">One fact from its answer, and what you found when you checked it</label><input id="fact' + i + '" data-lf="fact' + i + '" type="text" value="' + v('fact' + i) + '"></div></div></div>'; }).join('') +
+        '<p class="muted" style="margin-top:10px"><b>3</b> right and usable as is | <b>2</b> useful after fixes | <b>1</b> wrong or not usable. Same scale as workbook page 17.</p>' +
+        '<div class="grid"><div><label for="link">Proof (optional): share link or screenshot</label><input id="link" data-lf="link" type="url" placeholder="https://" value="' + v('link') + '"></div></div>' + labFiles()) +
+      step('Debrief | Step 3', 'Name your own cast', '<p class="sub">Which tool plays each role for you now? This becomes piece 8 of your Proof Packet.</p><datalist id="toollist">' + PP_TOOLS.map(function (t) { return '<option value="' + t + '">'; }).join('') + '</datalist>' +
+        ROLES.map(function (r, i) { var k = i + 1; return '<div class="castrow"><div class="role">' + r[0] + '<small>' + r[1] + '</small></div><div><label for="t' + k + '">My tool</label><input id="t' + k + '" data-lf="t' + k + '" type="text" list="toollist" value="' + v('t' + k) + '" placeholder="My tool"></div><div><label for="w' + k + '">Why</label><input id="w' + k + '" data-lf="w' + k + '" type="text" value="' + v('w' + k) + '" placeholder="Why I chose it"></div></div>'; }).join('')) +
+      step('Anchor | Step 4', 'What surprised you?', '<textarea id="learn" data-lf="learn" style="min-height:64px;margin-top:8px" placeholder="Optional: one line to bring to Saturday">' + v('learn') + '</textarea>');
+  }
+  h += '<div class="row" style="margin-top:22px">' + (done ? '<span class="tag" style="background:#d8efe8;color:#0b4f41;font-size:14px;padding:10px 14px">Finished | +40 points counted</span><button class="btn line" id="lsv">Save Changes</button>' : '<button class="btn gold" id="lfin">Finish Lab | +40</button><button class="btn line" id="lsv">Save Progress</button>') + '<span id="lmsg" class="muted"></span></div></section>';
+  app.innerHTML = tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; bindShell(); labBind();
+}
+function labFiles() { return '<div class="files" id="lfiles">' + (LAB.files || []).map(function (x) { return '<div class="file"><span>' + ppEsc(x.name) + '</span><span class="muted">attached</span></div>'; }).join('') + '</div><label class="drop" style="margin-top:8px" for="lup">Add a screenshot or photo (optional)<input id="lup" type="file" accept="image/*,.pdf" multiple style="display:none"></label><div id="lupmsg"></div>'; }
+function labData() {
+  var o = {}; [].forEach.call(document.querySelectorAll('[data-lf]'), function (e) { o[e.getAttribute('data-lf')] = e.value.trim(); });
+  [1, 2, 3].forEach(function (i) { var b = document.querySelector('[data-sc^="' + i + ':"].on'); if (b) o['score' + i] = b.getAttribute('data-sc').split(':')[1]; });
+  var pre = LABN === '23' ? 'p' : 'q', parts = [['Context', pre + 'c'], ['Role', pre + 'r'], ['Ask', pre + 'a'], ['Format', pre + 'fm'], ['Tone', pre + 'tn']];
+  o.prompt = parts.filter(function (x) { return o[x[1]]; }).map(function (x) { return x[0] + ': ' + o[x[1]]; }).join('\n');
+  return o;
+}
+function labBind() {
+  var timer = null, lmsg = document.getElementById('lmsg');
+  var pv = function () { var d = labData(); var p = document.getElementById('pv'); if (p) p.textContent = d.prompt || 'Your prompt builds here as you fill in the five parts.'; return d; };
+  var save = function (finish) {
+    var d = pv(); lmsg.innerHTML = '<span class="spin"></span> ' + (finish ? 'Finishing...' : 'Saving...');
+    return ppCall('lab', [T, LABN, d, !!finish]).then(function (r) { HUB.labs['l' + LABN] = r.lab; HUB.totals = r.totals; LAB = r.lab; lmsg.innerHTML = finish ? '' : 'Saved.'; if (finish) labView(LABN); return r; })
+      .catch(function (e) { lmsg.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; });
+  };
+  pv();
+  var box = app.querySelector('.box');
+  box.addEventListener('input', function () { pv(); clearTimeout(timer); timer = setTimeout(function () { save(false); }, 1500); });
+  box.addEventListener('change', function () { clearTimeout(timer); timer = setTimeout(function () { save(false); }, 600); });
+  [].forEach.call(document.querySelectorAll('[data-sc]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-sc').split(':')[0]; [].forEach.call(document.querySelectorAll('[data-sc^="' + a + ':"]'), function (x) { x.classList.toggle('on', x === b); }); clearTimeout(timer); timer = setTimeout(function () { save(false); }, 600); }; });
+  var cp = document.getElementById('cpp'); if (cp) cp.onclick = function () { navigator.clipboard.writeText(labData().prompt); cp.textContent = 'Copied'; };
+  document.getElementById('lsv').onclick = function () { clearTimeout(timer); save(false); };
+  var fin = document.getElementById('lfin'); if (fin) fin.onclick = function () { clearTimeout(timer); fin.disabled = true; save(true).then(function () { fin.disabled = false; }); };
+  var lup = document.getElementById('lup');
+  if (lup) lup.onchange = function () {
+    var list = [].slice.call(lup.files), b = document.getElementById('lupmsg');
+    var next = function () {
+      if (!list.length) { b.innerHTML = ''; return; }
+      var f = list.shift(); b.innerHTML = '<p class="muted"><span class="spin"></span> Uploading ' + ppEsc(f.name) + '...</p>';
+      shrink(f).then(function (g) { var r = new FileReader(); r.onload = function () { ppCall('labUpload', [T, LABN, g.name, g.type, String(r.result).split(',')[1]]).then(function (rec) { LAB.files = (LAB.files || []).concat([rec]); document.getElementById('lfiles').innerHTML += '<div class="file"><span>' + ppEsc(rec.name) + '</span><span class="muted">attached</span></div>'; next(); }).catch(function (e) { b.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; }); }; r.readAsDataURL(g); });
+    }; next();
   };
 }
 start();
