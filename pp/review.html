@@ -23,7 +23,13 @@
 </div></header>
 <div id="app"><div class="center"><span class="spin"></span> Loading...</div></div>
 <script>
-var K = null, LIST = [], SEL = null, MAN = null;
+var K = null, LIST = [], SEL = null, MAN = null, DIRTY = {};
+function flush(id, beacon) {
+  if (!id || !DIRTY[id]) return; delete DIRTY[id];
+  var body = JSON.stringify({ fn: 'aNotify', args: [K, id] });
+  if (beacon) { try { fetch(PP_API, { method: 'POST', body: body, keepalive: true, credentials: 'omit' }); } catch (e) {} } else ppCall('aNotify', [K, id]);
+}
+window.addEventListener('pagehide', function () { Object.keys(DIRTY).forEach(function (id) { flush(id, true); }); });
 var app = document.getElementById('app');
 var STD = {
   build: ['Names a real problem and who it helps', 'Link or file opens', 'No private or client data shown'],
@@ -36,6 +42,7 @@ var STD = {
   cast: ['All four roles have a tool', 'Each "why" is his own reason']
 };
 function start() {
+  var q = new URLSearchParams(location.search); if (q.get('m')) SEL = q.get('m');
   K = ppStore('ppK');
   if (!K) return keyView();
   loadList();
@@ -60,7 +67,7 @@ function render() {
     }).join('') + '</nav>';
   app.innerHTML = '<main>' + nav + '<section class="panel" id="panel"><p class="muted">Pick a participant. Men with pieces in review are listed first.</p></section></main>';
   document.getElementById('rf').onclick = loadList;
-  [].forEach.call(app.querySelectorAll('[data-id]'), function (b) { b.onclick = function () { SEL = b.getAttribute('data-id'); openMan(); }; });
+  [].forEach.call(app.querySelectorAll('[data-id]'), function (b) { b.onclick = function () { var nx = b.getAttribute('data-id'); if (nx !== SEL) flush(SEL); SEL = nx; openMan(); }; });
   if (SEL) openMan();
 }
 function openMan() {
@@ -72,7 +79,7 @@ function manView() {
   var P = document.getElementById('panel'), m = MAN, all = PP_PIECES.every(function (p) { return m.pieces[p.k] && m.pieces[p.k].status === 'approved'; });
   var h = '<div class="eyebrow">Proof Packet</div><h1>' + ppEsc(m.first + ' ' + m.last) + '</h1>';
   h += '<div class="row" style="margin-top:12px">' + (m.built ? '<span class="ok" style="margin:0">Packet built ' + new Date(m.built.at).toLocaleString() + '</span>' : '') +
-    '<button class="btn ' + (all ? 'gold' : 'line') + '" id="bd"' + (all ? '' : ' disabled title="Approve all 8 pieces first"') + '>' + (m.built ? 'Rebuild packet' : 'Build packet') + '</button><button class="btn ox" id="rs">Reset packet</button><span id="bmsg" class="muted"></span></div>';
+    '<button class="btn ' + (all ? 'gold' : 'line') + '" id="bd"' + (all ? '' : ' disabled title="Approve all 8 pieces first"') + '>' + (m.built ? 'Rebuild packet' : 'Build packet') + '</button>' + (DIRTY[SEL] ? '<button class="btn teal" id="nt">Email him the update</button>' : '') + '<button class="btn ox" id="rs">Reset packet</button><span id="bmsg" class="muted"></span></div>';
   PP_PIECES.forEach(function (p, i) {
     var d = m.pieces[p.k] || { f: {}, files: [], status: 'todo', note: '' }, s = PP_STATUS[d.status];
     h += '<div class="pc"><div class="row" style="justify-content:space-between"><h3 style="font-size:17px">' + (i + 1) + '. ' + p.name + '</h3><span class="tag" style="background:' + s[1] + ';color:' + s[2] + '">' + s[0] + '</span></div>';
@@ -91,9 +98,12 @@ function manView() {
       var k = b.getAttribute('data-k'), dec = b.getAttribute('data-rv'), note = document.getElementById('n_' + k).value.trim();
       if (dec === 'changes' && !note) { document.getElementById('n_' + k).focus(); document.getElementById('n_' + k).style.borderColor = '#4a2023'; return; }
       b.disabled = true;
-      ppCall('aReview', [K, SEL, k, dec, note]).then(function (p) { MAN.pieces[k] = p; refreshCounts(); manView(); });
+      var left = PP_PIECES.filter(function (x) { return !MAN.pieces[x.k] || MAN.pieces[x.k].status !== 'approved'; }).length;
+      if (dec === 'approve' && left === 1) b.textContent = 'Approving and building his packet...';
+      ppCall('aReview', [K, SEL, k, dec, note]).then(function (p) { MAN.pieces[k] = p; if (dec === 'approve') DIRTY[SEL] = true; if (left === 1 && dec === 'approve') { delete DIRTY[SEL]; openMan(); } else manView(); refreshCounts(); });
     };
   });
+  var nt = document.getElementById('nt'); if (nt) nt.onclick = function () { flush(SEL); nt.textContent = 'Sent'; nt.disabled = true; };
   var rs = document.getElementById('rs'), armed = false;
   rs.onclick = function () {
     if (!armed) { armed = true; rs.textContent = 'Click again to erase'; setTimeout(function () { armed = false; rs.textContent = 'Reset packet'; }, 4000); return; }
