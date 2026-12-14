@@ -41,7 +41,7 @@ function start() {
   loadList();
 }
 function keyView(msg) {
-  app.innerHTML = '<div class="center"><h1 style="font-size:24px">Facilitator sign in</h1><p class="muted">Enter the facilitator key Derrin sent you.</p><form id="kf"><label for="k">Facilitator key</label><input id="k" type="password" autocomplete="off" required><button class="btn gold" style="margin-top:12px" type="submit">Open the queue</button></form>' + (msg ? '<div class="err">' + ppEsc(msg) + '</div>' : '') + '</div>';
+  app.innerHTML = '<div class="center"><h1 style="font-size:24px">Facilitator sign in</h1><p class="muted">Enter the facilitator key from your program lead.</p><form id="kf"><label for="k">Facilitator key</label><input id="k" type="password" autocomplete="off" required><button class="btn gold" style="margin-top:12px" type="submit">Open the queue</button></form>' + (msg ? '<div class="err">' + ppEsc(msg) + '</div>' : '') + '</div>';
   document.getElementById('kf').onsubmit = function (e) { e.preventDefault(); K = document.getElementById('k').value.trim(); ppStore('ppK', K); loadList(); };
 }
 function loadList() {
