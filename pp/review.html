@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Proof Packet Review | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=4">
+<link rel="stylesheet" href="pp.css?v=5">
 <script src="pp-common.js?v=4"></script>
 <style>
 .chips .chip{border:0;cursor:default;background:none}
@@ -15,6 +15,7 @@
 .ans{background:#f5f3ef;border-radius:8px;padding:8px 12px;margin-top:4px;white-space:pre-wrap;min-height:20px}
 .pc{border:1px solid #e3ded5;border-radius:10px;padding:14px 16px;margin-top:14px}
 .std{font-size:13px;color:#3a3530;margin:6px 0 0;padding-left:18px}
+@media (max-width:640px){.hdr .brand b{display:none}.hdr .meta{font-size:12px;gap:8px}}
 </style>
 </head>
 <body>
@@ -23,6 +24,7 @@
 <div class="meta" id="meta">Facilitators only</div>
 </div></header>
 <div id="app"><div class="center"><span class="spin"></span> Loading...</div></div>
+<footer id="tfoot" style="display:none;max-width:1140px;margin:28px auto 40px;padding:0 20px;font-size:14px;color:#545455"><a href="#" data-tour="1" style="font-weight:700;color:#0f6b58">Take the tour</a> | a one-minute look at the review page</footer>
 <script>
 var K = null, LIST = [], SEL = null, MAN = null, DIRTY = {}, TAB = 'pp', QUEUE = [], WHO = null, SCL = [], SCS = null, SCM = null;
 function flush(id, beacon) {
@@ -60,6 +62,7 @@ function render() {
   var waiting = LIST.reduce(function (a, m) { return a + m.counts.submitted; }, 0);
   document.getElementById('meta').innerHTML = (WHO ? '<span>Signed in as ' + ppEsc(WHO.first) + (WHO.role === 'lead' ? ' (lead facilitator)' : '') + (WHO.personal ? '' : ' (shared key)') + '</span>' : '') + '<span>' + waiting + (waiting === 1 ? ' piece' : ' pieces') + ' waiting</span> <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppK', null); location.reload(); };
+  document.getElementById('tfoot').style.display = ''; tourMaybe();
   if (TAB === 'ch') { qView(); return; }
   if (TAB === 'sc') { scList(); return; }
   if (TAB === 'tl') { toolsView(); return; }
@@ -291,6 +294,45 @@ function rosterView(msg) {
     [].forEach.call(document.querySelectorAll('[data-rr]'), function (b) { b.onclick = function () { var x = r.rows[+b.getAttribute('data-rr')]; run('restore', x, x.first, x.last, ppEsc(x.first) + ' is back on the roster.'); }; });
   }).catch(function (e) { app.querySelector('.panel').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
 }
+/* ================= facilitator tour ================= */
+var TOUR = [
+  { t: '#meta span', r: 1, h: 'Welcome, facilitator', p: 'You are signed in with your personal key. Every approval, verification and score is saved under your name, so always use your own link.' },
+  { t: '[data-rt="pp"]', h: 'Review Proof Packets', p: 'Men with pieces waiting are listed first. Open a piece, check it against the standards, then Approve or Request Changes with a short note. He gets an email either way.' },
+  { t: '[data-rt="ch"]', h: 'Verify daily check-ins', p: 'Check each man\'s proof, then verify it or send it back with a note. Only verified points count on the leaderboard, which updates nightly at 8 PM.' },
+  { t: '[data-rt="sc"]', h: 'Score the six competencies', p: 'Opens Friday, Dec 18. Score each man against the proof he named. Your scores average with the other facilitators\', and the pitch judges score the elevator pitch.', x: 'When the scores are in, Release sends him his results by email.' },
+  { t: '[data-rt="tl"]', h: 'See which AI tools they use', p: 'A running tally of the tools the men name in their builds. Handy for team updates and funder reports. Test accounts are left out.' },
+  { t: '[data-rt="rs"]', h: 'Know who needs a nudge', p: 'See who has signed in, who has never signed in and who has gone quiet. The lead facilitator can add or remove men and email sign-in links.', x: 'You also get a "Who may need a nudge" list in the 8 PM digest. Replay this tour anytime from <b>Take the tour</b> at the bottom of the page.' }
+];
+var TI = -1;
+function tourKey() { return 'bmaiFacTour1:' + (WHO ? (WHO.first + WHO.last) : ''); }
+function tourMaybe() { if (TI < 0 && WHO && !ppStore(tourKey())) setTimeout(function () { if (TI < 0 && !ppStore(tourKey())) tourStart(); }, 600); }
+function tourStart() { if (TI >= 0) return; window.scrollTo({ top: 0 }); TI = 0; tourShow(); window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace); document.addEventListener('keydown', tourKeys); }
+function tourEnd() { ppStore(tourKey(), String(Date.now())); TI = -1; var o = document.getElementById('tour'); if (o) o.remove(); window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace); document.removeEventListener('keydown', tourKeys); }
+function tourKeys(e) { if (e.key === 'Escape') tourEnd(); }
+function tourShow() {
+  var s = TOUR[TI], n = TI + 1, last = n === TOUR.length;
+  var o = document.getElementById('tour'); if (!o) { o = document.createElement('div'); o.id = 'tour'; document.body.appendChild(o); }
+  var dots = TOUR.map(function (_, i) { return '<span class="' + (i === TI ? 'on' : '') + '"></span>'; }).join('');
+  o.innerHTML = '<div class="tspot" id="tspot"></div><div class="tcard" id="tcard" role="dialog" aria-modal="true" aria-labelledby="tth" aria-describedby="ttp"><div class="tcaret" id="tcaret"></div>' +
+    '<div class="thead"><span class="tk" style="color:#0f6b58">Facilitator tour | ' + n + ' of ' + TOUR.length + '</span><span class="tdots">' + dots + '</span></div>' +
+    '<h2 id="tth">' + s.h + '</h2><p id="ttp">' + s.p + '</p>' + (s.x ? '<p class="tx">' + s.x + '</p>' : '') +
+    '<div class="tbtns">' + (last ? '<span></span>' : '<button type="button" class="tskip" id="tskip">Skip tour</button>') + '<div class="tr">' + (TI > 0 ? '<button type="button" class="tback" id="tback">Back</button>' : '') + '<button type="button" class="tnext" id="tnext">' + (last ? 'Finish tour' : 'Next') + '</button></div></div></div>';
+  document.getElementById('tnext').onclick = function () { if (last) tourEnd(); else { TI++; tourShow(); } };
+  var bk = document.getElementById('tback'); if (bk) bk.onclick = function () { TI--; tourShow(); };
+  var sk = document.getElementById('tskip'); if (sk) sk.onclick = tourEnd;
+  tourPlace(); document.getElementById('tnext').focus();
+}
+function tourPlace() {
+  if (TI < 0) return; var el = document.querySelector(TOUR[TI].t), sp = document.getElementById('tspot'), c = document.getElementById('tcard'), ca = document.getElementById('tcaret'); if (!el || !sp) return;
+  var r = el.getBoundingClientRect(), pad = 6, W = window.innerWidth, phone = W < 640;
+  sp.style.left = (r.left - pad) + 'px'; sp.style.top = (r.top - pad) + 'px'; sp.style.width = (r.width + 2 * pad) + 'px'; sp.style.height = (r.height + 2 * pad) + 'px';
+  c.classList.toggle('sheet', phone);
+  if (phone) { c.style.left = ''; c.style.top = ''; ca.style.display = 'none'; return; }
+  var cw = Math.min(380, W - 28), right = !!TOUR[TI].r, x = right ? r.right + pad - cw : r.left - pad;
+  x = Math.max(14, Math.min(x, W - cw - 14)); c.style.width = cw + 'px'; c.style.left = x + 'px'; c.style.top = (r.bottom + pad + 18) + 'px';
+  ca.style.display = ''; ca.style.left = (right ? (r.right - x - 34) : Math.max(18, r.left - x + 18)) + 'px';
+}
+document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-tour]'); if (a) { e.preventDefault(); tourStart(); } });
 start();
 </script>
 </body>
