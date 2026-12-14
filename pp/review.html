@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Proof Packet Review | Black Men in AI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="pp.css?v=1">
+<script src="pp-common.js?v=1"></script>
+<style>
+.qrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.chips{display:flex;gap:4px;flex-wrap:wrap}.chip{font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px}
+.ans{background:#f5f3ef;border-radius:8px;padding:8px 12px;margin-top:4px;white-space:pre-wrap;min-height:20px}
+.pc{border:1px solid #e3ded5;border-radius:10px;padding:14px 16px;margin-top:14px}
+.std{font-size:13px;color:#3a3530;margin:6px 0 0;padding-left:18px}
+</style>
+</head>
+<body>
+<header class="hdr"><div class="in">
+<div class="brand"><img src="bmai-logo-cream.png" alt="BMAI"><b>Proof Packet Review</b></div>
+<div class="meta" id="meta">Facilitators only</div>
+</div></header>
+<div id="app"><div class="center"><span class="spin"></span> Loading...</div></div>
+<script>
+var K = null, LIST = [], SEL = null, MAN = null;
+var app = document.getElementById('app');
+var STD = {
+  build: ['Names a real problem and who it helps', 'Link or file opens', 'No private or client data shown'],
+  workflow: ['Before and after are both concrete', 'Time or steps saved is believable'],
+  judgment: ['Names the error plainly', 'Names the VERIFY step that caught it', 'Evidence attached if possible'],
+  rules: ['All five rules filled in', 'Rules are specific, not generic', 'Consistent with the BMAI safety standard'],
+  builds: ['At least one build with a link or file', 'Reflection says what he would do differently'],
+  pitch: ['About 30 seconds when read aloud', 'Says who he is and how he uses AI', 'No job or income promises'],
+  counts: ['Google progress is current', 'Certificate link added if earned'],
+  cast: ['All four roles have a tool', 'Each "why" is his own reason']
+};
+function start() {
+  K = ppStore('ppK');
+  if (!K) return keyView();
+  loadList();
+}
+function keyView(msg) {
+  app.innerHTML = '<div class="center"><h1 style="font-size:24px">Facilitator sign in</h1><p class="muted">Enter the facilitator key Derrin sent you.</p><form id="kf"><label for="k">Facilitator key</label><input id="k" type="password" autocomplete="off" required><button class="btn gold" style="margin-top:12px" type="submit">Open the queue</button></form>' + (msg ? '<div class="err">' + ppEsc(msg) + '</div>' : '') + '</div>';
+  document.getElementById('kf').onsubmit = function (e) { e.preventDefault(); K = document.getElementById('k').value.trim(); ppStore('ppK', K); loadList(); };
+}
+function loadList() {
+  ppCall('aList', [K]).then(function (l) { LIST = l; render(); }).catch(function (e) { ppStore('ppK', null); keyView(e.message); });
+}
+function chip(n, st) { var s = PP_STATUS[st]; return n ? '<span class="chip" style="background:' + s[1] + ';color:' + s[2] + '">' + n + ' ' + s[0].toLowerCase() + '</span>' : ''; }
+function render() {
+  var waiting = LIST.reduce(function (a, m) { return a + m.counts.submitted; }, 0);
+  document.getElementById('meta').innerHTML = '<span>' + waiting + (waiting === 1 ? ' piece' : ' pieces') + ' waiting</span> <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
+  document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppK', null); location.reload(); };
+  var sorted = LIST.slice().sort(function (a, b) { return b.counts.submitted - a.counts.submitted || a.name.localeCompare(b.name); });
+  var nav = '<nav class="list"><div class="row" style="justify-content:space-between"><h2 style="font-size:18px">Participants</h2><button class="btn line" style="height:36px;padding:0 12px" id="rf">Refresh</button></div>' +
+    sorted.map(function (m) {
+      return '<button class="card' + (SEL === m.id ? ' on' : '') + '" data-id="' + m.id + '"><div style="flex:1;min-width:0"><div class="nm">' + ppEsc(m.name) + (m.built ? ' ★' : '') + '</div><div class="chips" style="margin-top:4px">' +
+        chip(m.counts.submitted, 'submitted') + chip(m.counts.changes, 'changes') + chip(m.counts.approved, 'approved') + chip(m.counts.draft, 'draft') + '</div></div></button>';
+    }).join('') + '</nav>';
+  app.innerHTML = '<main>' + nav + '<section class="panel" id="panel"><p class="muted">Pick a participant. Men with pieces in review are listed first.</p></section></main>';
+  document.getElementById('rf').onclick = loadList;
+  [].forEach.call(app.querySelectorAll('[data-id]'), function (b) { b.onclick = function () { SEL = b.getAttribute('data-id'); openMan(); }; });
+  if (SEL) openMan();
+}
+function openMan() {
+  [].forEach.call(app.querySelectorAll('[data-id]'), function (b) { b.classList.toggle('on', b.getAttribute('data-id') === SEL); });
+  var P = document.getElementById('panel'); P.innerHTML = '<span class="spin"></span> Loading...';
+  ppCall('aGet', [K, SEL]).then(function (m) { MAN = m; manView(); }).catch(function (e) { P.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+}
+function manView() {
+  var P = document.getElementById('panel'), m = MAN, all = PP_PIECES.every(function (p) { return m.pieces[p.k] && m.pieces[p.k].status === 'approved'; });
+  var h = '<div class="eyebrow">Proof Packet</div><h1>' + ppEsc(m.first + ' ' + m.last) + '</h1>';
+  h += '<div class="row" style="margin-top:12px">' + (m.built ? '<span class="ok" style="margin:0">Packet built ' + new Date(m.built.at).toLocaleString() + '</span>' : '') +
+    '<button class="btn ' + (all ? 'gold' : 'line') + '" id="bd"' + (all ? '' : ' disabled title="Approve all 8 pieces first"') + '>' + (m.built ? 'Rebuild packet' : 'Build packet') + '</button><span id="bmsg" class="muted"></span></div>';
+  PP_PIECES.forEach(function (p, i) {
+    var d = m.pieces[p.k] || { f: {}, files: [], status: 'todo', note: '' }, s = PP_STATUS[d.status];
+    h += '<div class="pc"><div class="row" style="justify-content:space-between"><h3 style="font-size:17px">' + (i + 1) + '. ' + p.name + '</h3><span class="tag" style="background:' + s[1] + ';color:' + s[2] + '">' + s[0] + '</span></div>';
+    if (d.status === 'todo') { h += '<p class="muted" style="margin:6px 0 0">Not started.</p></div>'; return; }
+    h += p.fields.map(function (f) { var v = (d.f || {})[f[0]]; if (!v) return ''; return '<div style="margin-top:8px"><div class="muted" style="font-weight:700">' + ppEsc(f[1]) + '</div><div class="ans">' + (f[2] === 'url' ? '<a href="' + ppEsc(v) + '" target="_blank" rel="noopener">' + ppEsc(v) + '</a>' : ppEsc(v)) + '</div></div>'; }).join('');
+    if (d.files.length) h += '<div class="files">' + d.files.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span><button data-open="' + f.id + '">Open</button></div>'; }).join('') + '</div>';
+    h += '<ul class="std">' + STD[p.k].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+    h += '<label for="n_' + p.k + '" style="margin-top:10px">Note to him (required when asking for changes)</label><textarea id="n_' + p.k + '" style="min-height:60px">' + ppEsc(d.note || '') + '</textarea>';
+    h += '<div class="row" style="margin-top:10px">' + (d.status === 'approved' ? '<button class="btn line" data-rv="reopen" data-k="' + p.k + '">Reopen</button>' :
+      '<button class="btn teal" data-rv="approve" data-k="' + p.k + '">Approve</button><button class="btn ox" data-rv="changes" data-k="' + p.k + '">Ask for changes</button>') + '</div></div>';
+  });
+  P.innerHTML = h;
+  [].forEach.call(P.querySelectorAll('[data-open]'), function (b) { b.onclick = function () { b.textContent = 'Opening...'; ppCall('aFile', [K, SEL, b.getAttribute('data-open')]).then(function (f) { ppDownload(f); b.textContent = 'Open'; }); }; });
+  [].forEach.call(P.querySelectorAll('[data-rv]'), function (b) {
+    b.onclick = function () {
+      var k = b.getAttribute('data-k'), dec = b.getAttribute('data-rv'), note = document.getElementById('n_' + k).value.trim();
+      if (dec === 'changes' && !note) { document.getElementById('n_' + k).focus(); document.getElementById('n_' + k).style.borderColor = '#4a2023'; return; }
+      b.disabled = true;
+      ppCall('aReview', [K, SEL, k, dec, note]).then(function (p) { MAN.pieces[k] = p; refreshCounts(); manView(); });
+    };
+  });
+  var bd = document.getElementById('bd');
+  bd.onclick = function () {
+    bd.disabled = true; document.getElementById('bmsg').innerHTML = '<span class="spin"></span> Building PDFs and posts, about 20 seconds...';
+    ppCall('aBuild', [K, SEL]).then(function (b) { MAN.built = b; refreshCounts(); manView(); }).catch(function (e) { document.getElementById('bmsg').innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; bd.disabled = false; });
+  };
+}
+function refreshCounts() { ppCall('aList', [K]).then(function (l) { LIST = l; var keep = SEL; var p = document.getElementById('panel').innerHTML; render(); SEL = keep; }); }
+start();
+</script>
+</body>
+</html>

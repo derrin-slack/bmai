@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AI-Ready Professional | Black Men in AI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
+<script src="pp-common.js?v=1"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#14110f;font-family:'Public Sans',Arial,sans-serif;color:#14110f}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px 16px 72px}
+.slide{width:min(100%,calc((100vh - 96px)*16/9));aspect-ratio:16/9;background:#f4f1ec;border-radius:10px;overflow:hidden;position:relative;display:none;container-type:inline-size}
+.slide.on{display:flex;flex-direction:column}
+.slide .top{height:1.2cqw;background:#ffbb00}
+.slide .in{flex:1;padding:4.5cqw 6cqw;display:flex;flex-direction:column;justify-content:center;gap:1.6cqw;min-height:0}
+.ey{font-size:1.4cqw;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8a6100}
+h1,h2{font-family:Archivo,Arial,sans-serif;margin:0;line-height:1.05}
+h1{font-size:6cqw}h2{font-size:3.6cqw}
+p,li{font-size:1.9cqw;line-height:1.4;margin:0}
+.dark{background:#14110f;color:#f4f1ec}.dark .ey{color:#ffbb00}
+.big{font-family:Archivo,Arial,sans-serif;font-size:3cqw;line-height:1.25;border-left:.8cqw solid #ffbb00;padding-left:2.5cqw}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2.5cqw}
+.box{background:#fff;border-radius:1cqw;padding:2cqw 2.4cqw}.box b{display:block;font-size:1.4cqw;letter-spacing:.1em;text-transform:uppercase;color:#0f6b58;margin-bottom:.6cqw}
+.rules li{margin-bottom:.8cqw}.rules b{color:#0f6b58}
+.ft{position:absolute;left:6cqw;right:6cqw;bottom:2.2cqw;display:flex;justify-content:space-between;font-size:1.2cqw;color:#6b655c}
+.dark .ft{color:#c9c2b6}
+.logo{height:2.4cqw;width:auto;align-self:flex-start}
+.nav{position:fixed;left:0;right:0;bottom:0;height:60px;display:flex;align-items:center;justify-content:center;gap:16px;color:#e9e4da;font-size:14px}
+.nav button{height:44px;min-width:44px;padding:0 16px;border-radius:8px;border:0;background:#ffbb00;color:#14110f;font:inherit;font-weight:700;cursor:pointer}
+.msg{color:#f4f1ec;text-align:center;padding:80px 20px;font-size:18px}
+</style>
+</head>
+<body>
+<div id="app"><div class="msg">Loading...</div></div>
+<script>
+var S = new URLSearchParams(location.search).get('s'), N = 0;
+function e(s) { return ppEsc(s); }
+function slide(cls, inner, n, t) { return '<section class="slide ' + cls + '"><div class="top"></div><div class="in">' + inner + '</div><div class="ft"><span>Black Men in AI | Intelligence with intention</span><span>' + n + ' / ' + t + '</span></div></section>'; }
+function build(d) {
+  var p = d.p, name = e(d.first + ' ' + d.last), b = p.build || {}, w = p.workflow || {}, j = p.judgment || {}, r = p.rules || {}, c = p.cast || {}, ct = p.counts || {}, B = p.builds || {};
+  var out = [], T = 8;
+  out.push(['dark', '<img class="logo" src="bmai-logo-cream.png" alt="BMAI"><div class="ey">AI-Ready Professional</div><h1>' + name + '</h1><p class="big" style="color:#f4f1ec">' + e((p.pitch || {}).pitch) + '</p>']);
+  out.push(['', '<div class="ey">My strongest build</div><h2>' + e(b.title) + '</h2><p>' + e(b.problem) + '</p>' + (b.link ? '<p><a href="' + e(b.link) + '" target="_blank" rel="noopener">' + e(b.link) + '</a></p>' : '')]);
+  out.push(['', '<div class="ey">A workflow I automated</div><div class="two"><div class="box"><b>Before</b><p>' + e(w.before) + '</p></div><div class="box"><b>Now</b><p>' + e(w.after) + '</p></div></div>']);
+  out.push(['', '<div class="ey">A judgment call</div><h2>AI got it wrong. I caught it.</h2><div class="two"><div class="box"><b>What went wrong</b><p>' + e(j.wrong) + '</p></div><div class="box"><b>How I caught it</b><p>' + e(j.caught) + '</p></div></div>']);
+  out.push(['', '<div class="ey">My five rules for AI</div><ul class="rules"><li><b>I never paste:</b> ' + e(r.r1) + '</li><li><b>I always check:</b> ' + e(r.r2) + '</li><li><b>I always disclose:</b> ' + e(r.r3) + '</li><li><b>I stop and ask a human when:</b> ' + e(r.r4) + '</li><li><b>When AI gets it wrong:</b> ' + e(r.r5) + '</li></ul>']);
+  var bl = [1, 2, 3].filter(function (i) { return B['n' + i]; }).map(function (i) { return '<div class="box"><b>' + e(B['n' + i]) + '</b><p>' + e(B['w' + i]) + '</p><p style="font-size:1.5cqw;margin-top:.6cqw"><i>Next time: ' + e(B['d' + i]) + '</i></p></div>'; }).join('');
+  out.push(['', '<div class="ey">What I built</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(25cqw,1fr));gap:2cqw">' + bl + '</div>']);
+  out.push(['', '<div class="ey">My cast</div><div class="two"><div class="box"><b>All-Rounder</b><p><strong>' + e(c.t1) + '</strong>. ' + e(c.w1) + '</p></div><div class="box"><b>Editor</b><p><strong>' + e(c.t2) + '</strong>. ' + e(c.w2) + '</p></div><div class="box"><b>Researcher</b><p><strong>' + e(c.t3) + '</strong>. ' + e(c.w3) + '</p></div><div class="box"><b>Office Assistant</b><p><strong>' + e(c.t4) + '</strong>. ' + e(c.w4) + '</p></div></div>']);
+  out.push(['dark', '<div class="ey">Why it counts</div><h2>BMAI AI-Ready Professional</h2><p>Earned through hands-on labs and a facilitator-reviewed Proof Packet.' + (ct.badge ? ' <a style="color:#ffbb00" href="' + e(ct.badge) + '" target="_blank" rel="noopener">View my badge</a>' : '') + '</p><p>Google AI Professional Certificate: ' + e(ct.google || 'in progress') + (ct.cert ? ' | <a style="color:#ffbb00" href="' + e(ct.cert) + '" target="_blank" rel="noopener">certificate</a>' : '') + '</p><p style="color:#c9c2b6">A program of Mumineen CDC</p>']);
+  document.title = d.first + ' ' + d.last + ' | AI-Ready Professional';
+  document.getElementById('app').innerHTML = '<div class="stage">' + out.map(function (s, i) { return slide(s[0], s[1], i + 1, T); }).join('') + '</div><div class="nav"><button id="pv" aria-label="Previous slide">‹</button><span id="ct"></span><button id="nx" aria-label="Next slide">›</button></div>';
+  show(0);
+  document.getElementById('pv').onclick = function () { show(N - 1); };
+  document.getElementById('nx').onclick = function () { show(N + 1); };
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowRight' || ev.key === ' ') show(N + 1); if (ev.key === 'ArrowLeft') show(N - 1); });
+}
+function show(i) {
+  var s = document.querySelectorAll('.slide'); N = Math.max(0, Math.min(s.length - 1, i));
+  [].forEach.call(s, function (x, k) { x.classList.toggle('on', k === N); });
+  document.getElementById('ct').textContent = (N + 1) + ' of ' + s.length;
+}
+if (!S) document.getElementById('app').innerHTML = '<div class="msg">This deck link is incomplete.</div>';
+else fetch(PP_API + '?deck=' + encodeURIComponent(S), { credentials: 'omit' }).then(function (r) { return r.json(); })
+  .then(function (j) { if (!j.ok) throw new Error(j.e); build(j.r); })
+  .catch(function (err) { document.getElementById('app').innerHTML = '<div class="msg">' + ppEsc(err.message || 'This deck is not available.') + '</div>'; });
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Proof Packet | Black Men in AI</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="pp.css?v=1">
+<script src="pp-common.js?v=1"></script>
+</head>
+<body>
+<header class="hdr"><div class="in">
+<div class="brand"><img src="bmai-logo-cream.png" alt="BMAI"><b>My Proof Packet</b></div>
+<div class="meta" id="meta"></div>
+</div></header>
+<div id="app"><div class="center"><span class="spin"></span> Loading your packet...</div></div>
+<script>
+var T = null, ME = null, CUR = 'build', BUSY = false;
+var app = document.getElementById('app');
+
+function start() {
+  var q = new URLSearchParams(location.search);
+  T = q.get('t') || ppStore('ppT');
+  if (q.get('t')) { ppStore('ppT', q.get('t')); history.replaceState(null, '', location.pathname); }
+  if (!T) return signInView();
+  load();
+}
+function load() {
+  ppCall('me', [T]).then(function (m) { ME = m; render(); }).catch(function (e) { ppStore('ppT', null); T = null; signInView(e.message); });
+}
+function signInView(msg) {
+  document.getElementById('meta').innerHTML = '';
+  app.innerHTML = '<div class="center"><div class="eyebrow">Black Men in AI | Track B</div><h1 style="font-size:26px;margin:6px 0 4px">Sign in to your Proof Packet</h1>' +
+    '<p class="muted">Use the personal link in your email from your facilitator, or sign in with your email and 6-digit code.</p>' +
+    '<form id="si" class="grid" style="grid-template-columns:1fr"><div><label for="em">Email</label><input id="em" type="email" autocomplete="email" required></div>' +
+    '<div><label for="cd">6-digit code</label><input id="cd" type="text" inputmode="numeric" maxlength="6" required></div>' +
+    '<button class="btn gold" type="submit">Sign in</button></form>' + (msg ? '<div class="err">' + ppEsc(msg) + '</div>' : '') + '</div>';
+  document.getElementById('si').onsubmit = function (ev) {
+    ev.preventDefault();
+    ppCall('signIn', [document.getElementById('em').value, document.getElementById('cd').value])
+      .then(function (t) { T = t; ppStore('ppT', t); load(); }).catch(function (e) { signInView(e.message); });
+  };
+}
+function counts() { var n = 0; PP_PIECES.forEach(function (p) { if (ME.pieces[p.k].status === 'approved') n++; }); return n; }
+function render() {
+  var n = counts();
+  document.getElementById('meta').innerHTML = '<span>' + ppEsc(ME.first + ' ' + ME.last) + '</span><span><span class="bar"><span style="width:' + (n / 8 * 100) + '%"></span></span> ' + n + ' of 8 approved</span><span class="due">Due Sun, Dec 20</span>' +
+    ' <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
+  document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppT', null); location.reload(); };
+  var nav = '<nav class="list" aria-label="Proof Packet pieces"><h2 style="font-size:18px;margin-bottom:4px">Your 8 pieces</h2>' +
+    PP_PIECES.map(function (p, i) {
+      var s = PP_STATUS[ME.pieces[p.k].status] || PP_STATUS.todo;
+      return '<button class="card' + (p.k === CUR ? ' on' : '') + '" data-k="' + p.k + '"><span class="dot" style="background:' + s[3] + ';color:' + s[4] + '">' + (i + 1) + '</span><span class="nm">' + p.name + '</span><span class="tag" style="background:' + s[1] + ';color:' + s[2] + '">' + s[0] + '</span></button>';
+    }).join('') +
+    '<button class="card' + (CUR === 'out' ? ' on' : '') + '" data-k="out"><span class="dot" style="background:#14110f;color:#ffbb00">★</span><span class="nm">My finished packet</span><span class="tag" style="background:' + (ME.built ? '#d8efe8;color:#0b4f41">Ready' : '#eeeae3;color:#545455">After 8 approvals') + '</span></button>' +
+    '<div class="notice">When all 8 pieces are approved, your Proof Packet PDF, portfolio PDF, slide deck and social posts are made for you.</div></nav>';
+  app.innerHTML = '<main>' + nav + '<section class="panel" id="panel"></section></main>';
+  [].forEach.call(app.querySelectorAll('.card'), function (b) { b.onclick = function () { CUR = b.getAttribute('data-k'); render(); window.scrollTo({ top: document.getElementById('panel').offsetTop - 10, behavior: 'smooth' }); }; });
+  if (CUR === 'out') outView(); else pieceView();
+}
+function pieceView() {
+  var i = PP_PIECES.findIndex(function (p) { return p.k === CUR; }), P = PP_PIECES[i], d = ME.pieces[CUR], s = PP_STATUS[d.status] || PP_STATUS.todo;
+  var locked = d.status === 'approved';
+  var h = '<div class="eyebrow">Piece ' + (i + 1) + ' of 8 | ' + s[0] + '</div><h1>' + P.name + '</h1><p class="sub">' + P.hint + '</p>';
+  if (d.note) h += '<div class="sec" style="margin-top:14px;padding-top:12px"><div class="muted" style="font-weight:700">Facilitator note</div><div class="note">' + ppEsc(d.note) + '</div></div>';
+  h += '<form id="pf" class="grid">' + P.fields.map(function (f) {
+    var v = ppEsc((d.f || {})[f[0]] || ''), id = 'f_' + f[0], area = f[2] === 'area';
+    return '<div class="' + (area ? 'full' : '') + '"><label for="' + id + '">' + f[1] + '</label>' +
+      (area ? '<textarea id="' + id + '" name="' + f[0] + '"' + (locked ? ' disabled' : '') + '>' + v + '</textarea>' : '<input id="' + id + '" name="' + f[0] + '" type="' + (f[2] === 'url' ? 'url' : 'text') + '" value="' + v + '"' + (locked ? ' disabled' : '') + '>') + '</div>';
+  }).join('') + '</form>';
+  if (P.files) {
+    h += '<div class="sec"><label>Proof: photos, documents or short videos</label><div class="files">' + d.files.map(function (f) {
+      return '<div class="file"><span>' + ppEsc(f.name) + '</span><span><button data-open="' + f.id + '">Open</button>' + (locked ? '' : '<button data-rm="' + f.id + '">Remove</button>') + '</span></div>';
+    }).join('') + '</div>' + (locked ? '' : '<label class="drop" style="margin-top:8px" for="up">Add a photo, document or video (up to 25 MB)<input id="up" type="file" multiple style="display:none"></label>') + '<div id="upmsg"></div></div>';
+  }
+  if (!locked) h += '<div class="row" style="margin-top:20px"><button class="btn line" id="sv">Save</button><button class="btn gold" id="sb">Submit for review</button><span id="msg" class="muted"></span></div>';
+  else h += '<div class="ok">Approved by a facilitator. Nice work.</div>';
+  document.getElementById('panel').innerHTML = h;
+  if (locked) { bindFiles(); return; }
+  document.getElementById('sv').onclick = function () { save(false); };
+  document.getElementById('sb').onclick = function () { save(true); };
+  bindFiles();
+  var up = document.getElementById('up'); if (up) up.onchange = function () { uploadAll([].slice.call(up.files)); };
+}
+function bindFiles() {
+  [].forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.onclick = function () { b.textContent = 'Opening...'; ppCall('file', [T, b.getAttribute('data-open')]).then(function (f) { ppDownload(f); b.textContent = 'Open'; }).catch(function (e) { alertMsg(e.message); }); }; });
+  [].forEach.call(document.querySelectorAll('[data-rm]'), function (b) { b.onclick = function () { ppCall('removeFile', [T, CUR, b.getAttribute('data-rm')]).then(function (p) { ME.pieces[CUR] = p; render(); }); }; });
+}
+function fields() { var o = {}; [].forEach.call(document.querySelectorAll('#pf [name]'), function (e) { o[e.name] = e.value.trim(); }); return o; }
+function setMsg(t, cls) { var m = document.getElementById('msg'); if (m) { m.className = cls || 'muted'; m.innerHTML = t; } }
+function alertMsg(t) { var u = document.getElementById('upmsg') || document.getElementById('msg'); if (u) u.innerHTML = '<div class="err">' + ppEsc(t) + '</div>'; }
+function save(submit) {
+  if (BUSY) return; BUSY = true; setMsg('<span class="spin"></span> Saving...');
+  ppCall('save', [T, CUR, fields()]).then(function (p) {
+    ME.pieces[CUR] = p; return submit ? ppCall('submit', [T, CUR]) : p;
+  }).then(function (p) {
+    ME.pieces[CUR] = p; BUSY = false; render();
+    var i = PP_PIECES.findIndex(function (x) { return x.k === CUR; });
+    setMsg(submit ? 'Submitted. A facilitator will review it, usually within a day.' : 'Saved.', 'ok');
+  }).catch(function (e) { BUSY = false; setMsg(ppEsc(e.message), 'err'); });
+}
+function shrink(file) {
+  return new Promise(function (res) {
+    if (!/^image\/(jpeg|png|webp)/.test(file.type) || file.size < 1.5e6) return res(file);
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var sc = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(function (b) { URL.revokeObjectURL(url); res(new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })); }, 'image/jpeg', 0.85);
+    };
+    img.onerror = function () { res(file); }; img.src = url;
+  });
+}
+function uploadAll(list) {
+  var box = document.getElementById('upmsg');
+  var next = function () {
+    if (!list.length) { load(); return; }
+    var f = list.shift();
+    if (f.size > 25 * 1024 * 1024) { box.innerHTML = '<div class="err">' + ppEsc(f.name) + ' is over 25 MB. For a long video, paste a link instead.</div>'; return next(); }
+    box.innerHTML = '<p class="muted"><span class="spin"></span> Uploading ' + ppEsc(f.name) + '...</p>';
+    shrink(f).then(function (g) {
+      var r = new FileReader();
+      r.onload = function () {
+        var b64 = String(r.result).split(',')[1];
+        ppCall('save', [T, CUR, fields()]).then(function () { return ppCall('upload', [T, CUR, g.name, g.type, b64]); })
+          .then(next).catch(function (e) { box.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+      };
+      r.readAsDataURL(g);
+    });
+  };
+  next();
+}
+function outView() {
+  var P = document.getElementById('panel');
+  if (!ME.built) {
+    P.innerHTML = '<div class="eyebrow">Your finished packet</div><h1>Almost there</h1><p class="sub">When a facilitator approves all 8 pieces, this page fills in with your Proof Packet PDF, your portfolio PDF, a slide deck you can present and share, and posts ready for social media.</p><p class="sub"><b>' + counts() + ' of 8</b> approved so far.</p>';
+    return;
+  }
+  var deck = location.origin + location.pathname.replace(/packet\.html$/, '') + 'deck.html?s=' + (ME.share || '');
+  var h = '<div class="eyebrow">All 8 pieces approved</div><h1>Your packet is ready</h1><p class="sub">Your AI-Ready Professional badge and certificate come by email after graduation.</p>' +
+    '<div class="sec"><h2 style="font-size:18px">Download</h2><div class="files">' + ME.built.files.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span><button data-open="' + f.id + '">Open</button></div>'; }).join('') + '</div></div>' +
+    '<div class="sec"><h2 style="font-size:18px">Your slide deck</h2><p class="sub">Present it in an interview, or send the link.</p>' +
+    (ME.share ? '<div class="row" style="margin-top:10px"><a class="btn gold" style="display:inline-flex;align-items:center;text-decoration:none" href="' + deck + '" target="_blank" rel="noopener">Open deck</a><button class="btn line" id="cp">Copy link</button><button class="btn ox" id="st">Stop sharing</button></div>' :
+      '<div class="row" style="margin-top:10px"><button class="btn gold" id="sh">Turn on sharing</button></div>') + '</div>' +
+    '<div class="sec"><h2 style="font-size:18px">Post it</h2>' + ME.built.posts.map(function (p, i) { return '<div style="margin-top:10px"><b>' + p.ch + '</b><div class="post" id="po' + i + '">' + ppEsc(p.text) + '</div><button class="btn line" style="height:40px;margin-top:6px" data-copy="po' + i + '">Copy text</button></div>'; }).join('') + '</div>' +
+    '<div class="sec"><h2 style="font-size:18px">Your next credential</h2><div class="row" style="margin-top:8px"><a href="https://aws.amazon.com/certification/certified-ai-practitioner/" target="_blank" rel="noopener">AWS Certified AI Practitioner</a><a href="https://www.comptia.org/certifications/data" target="_blank" rel="noopener">CompTIA Data+</a></div></div>' +
+    '<div class="sec"><h2 style="font-size:18px">Say thanks with a review</h2><p class="sub">A short Google review helps the next cohort find this program.</p><div class="row" style="margin-top:10px"><a class="btn line" style="display:inline-flex;align-items:center;text-decoration:none" href="https://g.page/r/CZF-bNNrCjjGEBM/review" target="_blank" rel="noopener">Review Know More</a></div><p class="muted" style="margin-top:8px">The Mumineen CDC review link is coming soon.</p></div>';
+  P.innerHTML = h; bindFiles();
+  var cp = document.getElementById('cp'); if (cp) cp.onclick = function () { navigator.clipboard.writeText(deck); cp.textContent = 'Copied'; };
+  var sh = document.getElementById('sh'); if (sh) sh.onclick = function () { ppCall('share', [T, true]).then(function (s) { ME.share = s; render(); }); };
+  var st = document.getElementById('st'); if (st) st.onclick = function () { ppCall('share', [T, false]).then(function () { ME.share = null; render(); }); };
+  [].forEach.call(document.querySelectorAll('[data-copy]'), function (b) { b.onclick = function () { navigator.clipboard.writeText(document.getElementById(b.getAttribute('data-copy')).textContent); b.textContent = 'Copied'; }; });
+}
+start();
+</script>
+</body>
+</html>
