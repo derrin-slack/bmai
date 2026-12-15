@@ -75,7 +75,7 @@
 @media (max-width:620px){#meta .mhide{display:none}}
 .mshow{display:none}@media (max-width:620px){.mshow{display:inline}}.lbrank{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#ece7df;font-family:Archivo,Arial,sans-serif;font-weight:800;font-size:13px}.lbrank.top{background:#ffbb00;color:#14110f}
 .dbmore{align-self:flex-start;background:none;border:0;padding:4px 0;font:inherit;font-size:14px;font-weight:700;color:#0f6b58;text-decoration:underline;cursor:pointer}
-.rtabbar{padding-top:16px;padding-bottom:4px}.rtabbar .tabs{align-items:center;row-gap:8px}.tsep{width:1px;height:26px;background:#d9d3c7;margin:0 6px;flex:none}.tbadge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:2px;border-radius:999px;background:#ffbb00;color:#14110f;font-size:11px;font-weight:800}.tab.on .tbadge{background:#ffbb00;color:#14110f}
+.rtabbar{padding-top:12px;padding-bottom:10px}.rtabbar .tabs{align-items:center;row-gap:8px}.tsep{width:1px;height:26px;background:#d9d3c7;margin:0 6px;flex:none}.tbadge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:2px;border-radius:999px;background:#ffbb00;color:#14110f;font-size:11px;font-weight:800}.tab.on .tbadge{background:#ffbb00;color:#14110f}
 </style>
 </head>
 <body>
@@ -201,14 +201,14 @@ function rtabs() {
     [['sc', 'Scorecards'], ['rn', 'Release Notes'], ['in', 'Insights']],
     [['tl', 'AI Tools'], ['rs', 'Roster']]
   ];
-  return '<div class="tabbar rtabbar"><nav class="tabs" aria-label="Facilitator Hub sections">' + groups.map(function (g) {
+  return '<div class="tabwrap" id="tabwrap"><div class="tabbar rtabbar"><nav class="tabs" aria-label="Facilitator Hub sections">' + groups.map(function (g) {
     return g.map(function (x) {
       var cur = TAB === x[0];
       return '<button class="tab' + (cur ? ' on' : '') + '" data-rt="' + x[0] + '"' + (cur ? ' aria-current="page"' : '') + '>' + x[1] + (x[2] ? '<span class="tbadge">' + x[2] + '</span>' : '') + '</button>';
     }).join('');
-  }).join('<span class="tsep" aria-hidden="true"></span>') + '</nav></div>';
+  }).join('<span class="tsep" aria-hidden="true"></span>') + '</nav></div></div>';
 }
-function bindRtabs() { [].forEach.call(document.querySelectorAll('[data-rt]'), function (b) { b.onclick = function () { TAB = b.getAttribute('data-rt'); render(); }; }); }
+function bindRtabs() { setHH(); [].forEach.call(document.querySelectorAll('[data-rt]'), function (b) { b.onclick = function () { TAB = b.getAttribute('data-rt'); render(); }; }); }
 function qView() {
   app.innerHTML = rtabs() + '<main><section class="panel" style="flex:1 1 100%"><span class="spin"></span> Loading check-ins...</section></main>'; bindRtabs();
   ppCall('aQueue', [K]).then(function (q) { QUEUE = q; qRender(); }).catch(function (e) { app.querySelector('.panel').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
@@ -515,6 +515,9 @@ function tourPlace() {
   ca.style.display = ''; ca.style.left = (right ? (r.right - x - 34) : Math.max(18, r.left - x + 18)) + 'px';
 }
 document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-tour]'); if (a) { e.preventDefault(); tourStart(); } });
+function setHH() { var h = document.querySelector('.hdr'), w = document.getElementById('tabwrap'); if (!h) return; document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); document.documentElement.style.setProperty('--sh', (h.offsetHeight + (w ? w.offsetHeight : 0) + 12) + 'px'); }
+window.addEventListener('resize', setHH);
+window.addEventListener('scroll', function () { var w = document.getElementById('tabwrap'); if (w) w.classList.toggle('stuck', window.scrollY > 4); }, { passive: true });
 start();
 </script>
 </body>
