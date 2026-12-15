@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Facilitator Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=6c">
+<link rel="stylesheet" href="pp.css?v=6d">
 <script src="pp-common.js?v=4"></script>
 <script src="qrcode.js"></script>
 <script src="fac-eval.js?v=2"></script>
@@ -72,6 +72,7 @@
 @media (max-width:760px){.dbw a[href*="facilitator-toolkit"]{flex-wrap:wrap}.dbneeds{grid-template-columns:repeat(2,minmax(0,1fr))}.dbtwo{grid-template-columns:1fr}.dbbar{grid-template-columns:110px minmax(0,1fr) 60px}.dbhero h1{font-size:24px}}
 @media (max-width:640px){.hdr .brand b{display:none}.hdr .meta{font-size:12px;gap:8px}}
 @media (max-width:620px){#meta .mhide{display:none}}
+.mshow{display:none}@media (max-width:620px){.mshow{display:inline}}.lbrank{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#ece7df;font-family:Archivo,Arial,sans-serif;font-weight:800;font-size:13px}.lbrank.top{background:#ffbb00;color:#14110f}
 .dbmore{align-self:flex-start;background:none;border:0;padding:4px 0;font:inherit;font-size:14px;font-weight:700;color:#0f6b58;text-decoration:underline;cursor:pointer}
 .rtabbar{padding-top:16px;padding-bottom:4px}.rtabbar .tabs{align-items:center;row-gap:8px}.tsep{width:1px;height:26px;background:#d9d3c7;margin:0 6px;flex:none}.tbadge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:2px;border-radius:999px;background:#ffbb00;color:#14110f;font-size:11px;font-weight:800}.tab.on .tbadge{background:#ffbb00;color:#14110f}
 </style>
@@ -118,8 +119,13 @@ function loadList() {
 function chip(n, st) { var s = PP_STATUS[st]; return n ? '<span class="chip" style="background:' + s[1] + ';color:' + s[2] + '">' + n + ' ' + s[0].toLowerCase() + '</span>' : ''; }
 function render() {
   var waiting = LIST.reduce(function (a, m) { return a + m.counts.submitted; }, 0);
-  document.getElementById('meta').innerHTML = (WHO ? '<span class="mhide">Signed in as ' + ppEsc(WHO.first) + (WHO.role === 'lead' ? ' (lead facilitator)' : '') + (WHO.personal ? '' : ' (shared key)') + '</span>' : '') + '<span class="mhide">' + waiting + (waiting === 1 ? ' piece' : ' pieces') + ' waiting</span> ' + (WHO && WHO.personal ? '<a href="/pp/packet.html?v=directory&f=1" target="_blank" rel="noopener" style="color:#ffbb00;font-size:13px;font-weight:700">Cohort Directory</a> ' : '') + '<a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
+  document.getElementById('meta').innerHTML = (WHO ? '<span class="mhide">Signed in as ' + ppEsc(WHO.first) + (WHO.role === 'lead' ? ' (lead facilitator)' : '') + (WHO.personal ? '' : ' (shared key)') + '</span>' : '') + '<span class="mhide">' + waiting + (waiting === 1 ? ' piece' : ' pieces') + ' waiting</span> ' + '<a href="#" id="lview" style="color:#ffbb00;font-size:13px;font-weight:700"><span class="mhide">Switch to learner view</span><span class="mshow">Learner view</span></a> ' + (WHO && WHO.personal ? '<a href="/pp/packet.html?v=directory&f=1" target="_blank" rel="noopener" style="color:#ffbb00;font-size:13px;font-weight:700">Cohort Directory</a> ' : '') + '<a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppK', null); location.reload(); };
+  document.getElementById('lview').onclick = function (e) {
+    e.preventDefault(); var w = window.open('', '_blank'), a = this; a.style.opacity = '.6';
+    ppCall('aLearner', [K]).then(function (r) { a.style.opacity = ''; if (w) w.location.href = r.url; else location.href = r.url; })
+      .catch(function (er) { a.style.opacity = ''; if (w) w.close(); a.textContent = 'Learner view did not open. Try again'; });
+  };
   document.getElementById('tfoot').style.display = ''; tourMaybe();
   if (TAB === 'db') { dbView(); return; }
   if (TAB === 'at') { atView(); return; }
@@ -388,6 +394,14 @@ function dbRender() {
     '<section class="dbcard dbwatch"><h2 class="dbh2">Watch list</h2>' + (r.watch.length ? '<p style="margin:0;font-size:13px;color:#3a3530">Men to nudge or support.</p><div style="display:flex;flex-direction:column;gap:8px">' + (DBW ? r.watch : r.watch.slice(0, 3)).map(function (w) { return '<div class="dbw1"><span><b>' + ppEsc(w.name) + '</b><br><span class="muted" style="font-size:13px">' + ppEsc(w.why) + '</span></span><span style="font-size:12px;font-weight:700;color:' + (w.level === 'risk' ? '#9c2b2b' : '#8a6100') + ';white-space:nowrap">' + ppEsc(w.tag) + '</span></div>'; }).join('') + '</div>' + (r.watch.length > 3 ? '<button class="dbmore" id="dbwm">' + (DBW ? 'Show less' : 'See ' + (r.watch.length - 3) + ' more') + '</button>' : '') : '<p style="margin:0">No one needs a nudge right now.</p>') + '</section></div>';
   var cnt = { all: r.rows.length, risk: r.rows.filter(function (x) { return x.status === 'risk' || x.status === 'missed'; }).length, ready: r.rows.filter(function (x) { return x.status === 'ready'; }).length };
   var rows = r.rows.filter(function (x) { return DBF === 'all' || (DBF === 'risk' ? (x.status === 'risk' || x.status === 'missed') : x.status === 'ready'); });
+  var B = r.board || [];
+  h += '<section class="dbcard"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px"><h2 class="dbh2">Leaderboard</h2><span class="muted" style="font-size:13px">Live | Study Challenge ends Sat, Dec 19, 9:30 AM</span></div>' +
+    '<p class="muted" style="margin:0;font-size:13px">Verified points, plus 5 for every check-in. Pending points count once you verify the proof. The men see first name and last initial only.</p>' +
+    (B.length ? '<div style="overflow-x:auto"><table class="dbtbl" style="min-width:620px"><thead><tr><th style="width:70px">Rank</th><th>Participant</th><th>Points</th><th>Pending</th><th>Streak</th><th>Google courses</th></tr></thead><tbody>' +
+    (DBL ? B : B.slice(0, 5)).map(function (x) {
+      var medal = x.rank <= 3 && x.points > 0;
+      return '<tr><td><span class="lbrank' + (medal ? ' top' : '') + '">' + x.rank + '</span></td><td style="font-weight:700">' + ppEsc(x.name) + '</td><td style="font-family:Archivo,Arial,sans-serif;font-weight:800;font-size:17px">' + x.points + '</td><td class="muted">' + (x.pending ? '+' + x.pending : '0') + '</td><td>' + (x.streak ? x.streak + (x.streak === 1 ? ' day' : ' days') : '<span class="muted">0</span>') + '</td><td>' + x.courses + ' of ' + r.courseTotal + '</td></tr>';
+    }).join('') + '</tbody></table></div>' + (B.length > 5 ? '<button class="dbmore" id="dblm">' + (DBL ? 'Show less' : 'See all ' + B.length) + '</button>' : '') : '<p style="margin:0">No points yet.</p>') + '</section>';
   h += '<section class="dbcard"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px"><h2 class="dbh2">Credential tracker</h2><div style="display:flex;gap:6px;flex-wrap:wrap">' +
     [['all', 'All ' + cnt.all], ['risk', 'At risk ' + cnt.risk], ['ready', 'Credential ready ' + cnt.ready]].map(function (f) { return '<button class="dbf' + (DBF === f[0] ? ' on' : '') + '" data-dbf="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div></div>' +
     '<p class="muted" style="margin:0;font-size:13px">BMAI credential: ' + r.need + ' of 4 days, all ' + r.proofTotal + ' Proof Packet pieces approved and a released scorecard. The Google AI Professional Certificate is tracked alongside it: courses from verified check-ins, then his certificate link from Proof Packet piece 7.</p>' +
@@ -398,11 +412,12 @@ function dbRender() {
   h += DB_TAIL;
   app.querySelector('.dbw').innerHTML = h; bindRtabs(); evDbBind(r);
   [].forEach.call(app.querySelectorAll('[data-dbf]'), function (b) { b.onclick = function () { DBF = b.getAttribute('data-dbf'); DBX = false; dbRender(); }; });
+  var lm = document.getElementById('dblm'); if (lm) lm.onclick = function () { var y = scrollY; DBL = !DBL; dbRender(); scrollTo(0, y); };
   var wm = document.getElementById('dbwm'); if (wm) wm.onclick = function () { DBW = !DBW; dbRender(); };
   var xm = document.getElementById('dbxm'); if (xm) xm.onclick = function () { var y = scrollY; DBX = !DBX; dbRender(); scrollTo(0, y); };
   [].forEach.call(app.querySelectorAll('a[data-rt]'), function (b) { b.addEventListener('click', function (e) { e.preventDefault(); }); });
 }
-var DBW = false, DBX = false;
+var DBW = false, DBX = false, DBL = false;
 function dbNeed(n, t, m, tab, c) { return '<button class="dbneed" data-rt="' + tab + '" style="border-top:4px solid ' + c + '"><b class="n"' + (n ? '' : ' style="color:#7a746b"') + '>' + n + '</b><span class="t">' + t + '</span><span class="m">' + m + '</span></button>'; }
 
 /* ================= attendance ================= */

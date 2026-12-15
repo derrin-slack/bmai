@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My BMAI Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=6c">
+<link rel="stylesheet" href="pp.css?v=6d">
 <script src="pp-common.js?v=4"></script>
 </head>
 <body>
@@ -70,6 +70,7 @@ function render() {
   var n = counts();
   document.getElementById('meta').innerHTML = '<span class="mn">' + ppEsc(ME.first + ' ' + ME.last) + '</span>' +
     (VIEW === 'pp' ? '<span class="mp"><span class="bar"><span style="width:' + (n / 8 * 100) + '%"></span></span> ' + n + ' of 8 approved</span><span class="due">Due Sun, Dec 20</span>' : '') +
+    (ppStore('ppK') ? ' <a href="/pp/review.html" style="color:#ffbb00;font-size:13px;font-weight:700">Facilitator Hub</a>' : '') +
     ' <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppT', null); location.reload(); };
   var f = { ch: chView, ck: ckView, lb: lbView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); }, dir: dirView }[VIEW];
