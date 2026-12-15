@@ -71,6 +71,8 @@
 .atm{font:700 13px 'Public Sans',Arial,sans-serif;padding:10px 12px;min-height:44px;border-radius:8px;cursor:pointer;border:2px solid #e3ded5;background:#fff;color:#14110f}
 @media (max-width:760px){.dbw a[href*="facilitator-toolkit"]{flex-wrap:wrap}.dbneeds{grid-template-columns:repeat(2,minmax(0,1fr))}.dbtwo{grid-template-columns:1fr}.dbbar{grid-template-columns:110px minmax(0,1fr) 60px}.dbhero h1{font-size:24px}}
 @media (max-width:640px){.hdr .brand b{display:none}.hdr .meta{font-size:12px;gap:8px}}
+@media (max-width:620px){#meta .mhide{display:none}}
+.rtabbar{padding-top:16px;padding-bottom:4px}.rtabbar .tabs{align-items:center;row-gap:8px}.tsep{width:1px;height:26px;background:#d9d3c7;margin:0 6px;flex:none}.tbadge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:2px;border-radius:999px;background:#ffbb00;color:#14110f;font-size:11px;font-weight:800}.tab.on .tbadge{background:#ffbb00;color:#14110f}
 </style>
 </head>
 <body>
@@ -115,7 +117,7 @@ function loadList() {
 function chip(n, st) { var s = PP_STATUS[st]; return n ? '<span class="chip" style="background:' + s[1] + ';color:' + s[2] + '">' + n + ' ' + s[0].toLowerCase() + '</span>' : ''; }
 function render() {
   var waiting = LIST.reduce(function (a, m) { return a + m.counts.submitted; }, 0);
-  document.getElementById('meta').innerHTML = (WHO ? '<span>Signed in as ' + ppEsc(WHO.first) + (WHO.role === 'lead' ? ' (lead facilitator)' : '') + (WHO.personal ? '' : ' (shared key)') + '</span>' : '') + '<span>' + waiting + (waiting === 1 ? ' piece' : ' pieces') + ' waiting</span> ' + (WHO && WHO.personal ? '<a href="/pp/packet.html?v=directory&f=1" target="_blank" rel="noopener" style="color:#ffbb00;font-size:13px;font-weight:700">Cohort Directory</a> ' : '') + '<a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
+  document.getElementById('meta').innerHTML = (WHO ? '<span class="mhide">Signed in as ' + ppEsc(WHO.first) + (WHO.role === 'lead' ? ' (lead facilitator)' : '') + (WHO.personal ? '' : ' (shared key)') + '</span>' : '') + '<span class="mhide">' + waiting + (waiting === 1 ? ' piece' : ' pieces') + ' waiting</span> ' + (WHO && WHO.personal ? '<a href="/pp/packet.html?v=directory&f=1" target="_blank" rel="noopener" style="color:#ffbb00;font-size:13px;font-weight:700">Cohort Directory</a> ' : '') + '<a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppK', null); location.reload(); };
   document.getElementById('tfoot').style.display = ''; tourMaybe();
   if (TAB === 'db') { dbView(); return; }
@@ -185,17 +187,18 @@ function manView() {
 function refreshCounts() { ppCall('aList', [K]).then(function (l) { LIST = l; var keep = SEL; var p = document.getElementById('panel').innerHTML; render(); SEL = keep; }); }
 
 function rtabs() {
-  var on = 'background:#14110f;color:#ffbb00', off = 'background:#fff;color:#14110f;border:1px solid #e3ded5';
-  return '<div style="max-width:1180px;margin:0 auto;padding:16px 20px 0;display:flex;gap:8px;flex-wrap:wrap">' +
-    '<button class="btn" data-rt="db" style="height:42px;' + (TAB === 'db' ? on : off) + '">Dashboard</button>' +
-    '<button class="btn" data-rt="pp" style="height:42px;' + (TAB === 'pp' ? on : off) + '">Proof Packets</button>' +
-    '<button class="btn" data-rt="ch" style="height:42px;' + (TAB === 'ch' ? on : off) + '">Study Challenge</button>' +
-    '<button class="btn" data-rt="at" style="height:42px;' + (TAB === 'at' ? on : off) + '">Attendance</button>' +
-    '<button class="btn" data-rt="rn" style="height:42px;' + (TAB === 'rn' ? on : off) + '">Release Notes</button>' +
-    '<button class="btn" data-rt="in" style="height:42px;' + (TAB === 'in' ? on : off) + '">Insights</button>' +
-    '<button class="btn" data-rt="sc" style="height:42px;' + (TAB === 'sc' ? on : off) + '">Scorecards</button>' +
-    '<button class="btn" data-rt="tl" style="height:42px;' + (TAB === 'tl' ? on : off) + '">AI Tools Report</button>' +
-    '<button class="btn" data-rt="rs" style="height:42px;' + (TAB === 'rs' ? on : off) + '">Roster</button></div>';
+  var waiting = (LIST || []).reduce(function (a, m) { return a + ((m.counts && m.counts.submitted) || 0); }, 0);
+  var groups = [
+    [['db', 'Dashboard'], ['at', 'Attendance'], ['ch', 'Check-Ins'], ['pp', 'Proof Packets', waiting]],
+    [['sc', 'Scorecards'], ['rn', 'Release Notes'], ['in', 'Insights']],
+    [['tl', 'AI Tools'], ['rs', 'Roster']]
+  ];
+  return '<div class="tabbar rtabbar"><nav class="tabs" aria-label="Facilitator Hub sections">' + groups.map(function (g) {
+    return g.map(function (x) {
+      var cur = TAB === x[0];
+      return '<button class="tab' + (cur ? ' on' : '') + '" data-rt="' + x[0] + '"' + (cur ? ' aria-current="page"' : '') + '>' + x[1] + (x[2] ? '<span class="tbadge">' + x[2] + '</span>' : '') + '</button>';
+    }).join('');
+  }).join('<span class="tsep" aria-hidden="true"></span>') + '</nav></div>';
 }
 function bindRtabs() { [].forEach.call(document.querySelectorAll('[data-rt]'), function (b) { b.onclick = function () { TAB = b.getAttribute('data-rt'); render(); }; }); }
 function qView() {
