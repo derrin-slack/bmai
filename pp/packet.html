@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My BMAI Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=6b">
+<link rel="stylesheet" href="pp.css?v=6c">
 <script src="pp-common.js?v=4"></script>
 </head>
 <body>
@@ -33,6 +33,7 @@ function start() {
   var q = new URLSearchParams(location.search);
   T = q.get('t') || ppStore('ppT');
   if (q.get('v') && VIEWS[q.get('v')]) VIEW = VIEWS[q.get('v')];
+  if (VIEW === 'dir' && q.get('f') && ppStore('ppK')) return facDir();
   if (q.get('t')) { ppStore('ppT', q.get('t')); setUrl(); }
   if (!T) return signInView();
   load();
@@ -164,9 +165,17 @@ function loadHub(then) {
 function ago(t) { if (!t) return ''; var m = Math.round((Date.now() - t) / 60000); if (m < 60) return Math.max(1, m) + ' min ago'; var h = Math.round(m / 60); if (h < 24) return h + ' hr ago'; var d = Math.round(h / 24); return d + (d === 1 ? ' day ago' : ' days ago'); }
 
 /* ================= Cohort Directory ================= */
-var DIR = null;
+var DIR = null, FAC = false;
+function facDir() {
+  FAC = true; T = ppStore('ppK');
+  app.innerHTML = '<div class="wrap"><div class="box"><span class="spin"></span> Opening the Cohort Directory...</div></div>';
+  ppCall('dirWho', [T]).then(function (w) {
+    document.getElementById('meta').innerHTML = '<span class="mn">' + ppEsc(w.first + ' ' + w.last) + '</span> <a href="/pp/review.html" style="color:#c9c2b6;font-size:13px">Facilitator Hub</a>';
+    dirView();
+  }).catch(function (e) { app.innerHTML = '<div class="center"><div class="err">' + ppEsc(e.message) + '</div><p><a href="/pp/review.html">Open the Facilitator Hub</a></p></div>'; });
+}
 function dirView() {
-  app.innerHTML = tabbar() + '<div class="wrap"><div class="box"><span class="spin"></span> Loading your cohort...</div></div>'; bindShell();
+  app.innerHTML = (FAC ? '' : tabbar()) + '<div class="wrap"><div class="box"><span class="spin"></span> Loading your cohort...</div></div>'; if (!FAC) bindShell();
   ppCall('dirList', [T]).then(function (d) { DIR = d; dirRender(); }).catch(function (e) { app.querySelector('.box').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
 }
 function dirInit(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join(''); }
@@ -210,7 +219,7 @@ function dirRender() {
     '<label class="full chk"><input type="checkbox" id="dshow"' + (me.listed ? ' checked' : '') + '> Show me in the Cohort Directory</label></div>' +
     '<div class="row" style="margin-top:16px"><button class="btn gold" type="submit" id="dsave">' + (me.saved ? 'Save changes' : 'Add me') + '</button><span id="dmsg" class="muted"></span></div></form></section>';
   h += '<div class="note"><b>Keep it in the family.</b> This list is for the men in this cohort. Please ask before adding anyone to a group text, and never share it outside the cohort.</div>';
-  app.innerHTML = tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; bindShell();
+  app.innerHTML = FAC ? '<div class="wrap">' + h + '</div>' : tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; if (!FAC) bindShell();
   var q = document.getElementById('dq');
   if (q) q.oninput = function () { var t = q.value.trim().toLowerCase(), n = 0; [].forEach.call(document.querySelectorAll('#dgrid .pcard'), function (c) { var on = !t || c.getAttribute('data-q').indexOf(t) >= 0; c.style.display = on ? '' : 'none'; if (on) n++; }); document.getElementById('dnone').style.display = n ? 'none' : ''; };
   var pf = document.getElementById('dpf'), pm = document.getElementById('dpm'), px = document.getElementById('dpx');
