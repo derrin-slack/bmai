@@ -336,6 +336,7 @@ function toolsView() {
   }).catch(function (e) { app.querySelector('.panel').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
 }
 /* ================= Roster ================= */
+var FMSG = '', FJUMP = false;
 function rosterView(msg) {
   app.innerHTML = rtabs() + '<main><section class="panel" style="flex:1 1 100%"><span class="spin"></span> Loading the roster...</section></main>'; bindRtabs();
   ppCall('aRoster', [K]).then(function (r) {
@@ -355,7 +356,24 @@ function rosterView(msg) {
         return '<tr' + (x.active ? '' : ' style="opacity:.6"') + '><td><b>' + ppEsc((x.first + ' ' + x.last).trim()) + '</b></td><td>' + ppEsc(x.email) + '</td><td>' + st + '</td><td class="muted">' + (x.started ? ago(x.lastSeen) : (x.poked ? 'link sent ' + ago(x.poked) : 'never')) + '</td><td class="muted">' + (x.started ? x.approved + ' of 8 approved | ' + x.checkins + ' check-in' + (x.checkins === 1 ? '' : 's') : 'Not started') + '</td>' +
           (ed ? '<td style="white-space:nowrap"><button class="btn line" style="height:34px;padding:0 10px;font-size:13px" data-re="' + i + '">Edit Name</button> ' + (x.active ? '<button class="btn line" style="height:34px;padding:0 10px;font-size:13px" data-rl="' + i + '">Email Link</button> <button class="btn ox" style="height:34px;padding:0 10px;font-size:13px" data-rm="' + i + '">Remove</button>' : '<button class="btn teal" style="height:34px;padding:0 10px;font-size:13px" data-rr="' + i + '">Restore</button>') + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>';
+    var FROLE = { lead: 'Lead facilitator', pitch: 'Program lead', '': 'Facilitator' };
+    h += '<h2 id="facs" style="font-family:Archivo,Arial,sans-serif;font-size:22px;margin:34px 0 4px">Facilitators</h2><p class="sub" style="margin:0">' + (ed ? 'Add a facilitator and their personal facilitator key goes to them by email right away. Facilitators can take attendance, verify check-ins, review Proof Packets and score. Program leads also score the AI Elevator Pitch. Know More Academy access is set up separately.' : 'Only the lead facilitator can add or remove facilitators.') + '</p>' + (FMSG || '');
+    FMSG = '';
+    if (ed) h += '<form id="faf" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end;margin-top:14px"><div><label for="ff">First name</label><input id="ff" type="text" required></div><div><label for="fl">Last name</label><input id="fl" type="text"></div><div><label for="fe">Email</label><input id="fe" type="email" required></div><div><label for="fr">Role</label><select id="fr"><option value="">Facilitator</option><option value="pitch">Program lead</option></select></div><div><button class="btn gold" type="submit" style="width:100%">Add and Email Key</button></div></form>';
+    h += '<div style="overflow-x:auto;margin-top:18px"><table class="sct" style="width:100%;border-collapse:collapse"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last signed in</th>' + (ed ? '<th></th>' : '') + '</tr></thead><tbody>' +
+      r.facs.map(function (x, i) {
+        var lock = x.role === 'lead' || x.me;
+        return '<tr><td><b>' + ppEsc(x.name) + '</b></td><td>' + ppEsc(x.email || '') + '</td><td><span class="tag" style="background:' + (x.role === 'lead' ? '#14110f;color:#ffbb00' : x.role === 'pitch' ? '#e0f4ef;color:#0b4f41' : '#eeeae3;color:#14110f') + '">' + FROLE[x.role || ''] + '</span></td><td class="muted">' + (x.lastSeen ? ago(x.lastSeen) : 'not yet') + '</td>' +
+          (ed ? '<td style="white-space:nowrap">' + (lock ? '' : '<button class="btn line" style="height:34px;padding:0 10px;font-size:13px" data-fk="' + i + '">Email Key</button> <button class="btn ox" style="height:34px;padding:0 10px;font-size:13px" data-fm="' + i + '">Remove</button>') + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table></div>';
     app.querySelector('.panel').innerHTML = h;
+    var frun = function (op, x, done) { FJUMP = true; ppCall('aFacSave', [K, op, x.first || '', x.last || '', x.email, x.role || '']).then(function () { FMSG = '<div class="ok">' + done + '</div>'; rosterView(); }).catch(function (e) { FMSG = '<div class="err">' + ppEsc(e.message) + '</div>'; rosterView(); }); };
+    var ff = document.getElementById('faf');
+    if (ff) ff.onsubmit = function (e) { e.preventDefault(); var bt = ff.querySelector('button'); bt.disabled = true; bt.textContent = 'Adding...'; var x = { first: document.getElementById('ff').value.trim(), last: document.getElementById('fl').value.trim(), email: document.getElementById('fe').value.trim(), role: document.getElementById('fr').value }; frun('add', x, ppEsc(x.first) + ' is now a facilitator. Their personal key is on its way to ' + ppEsc(x.email) + '.'); };
+    [].forEach.call(document.querySelectorAll('[data-fk]'), function (b) { b.onclick = function () { var x = r.facs[+b.getAttribute('data-fk')]; b.disabled = true; ppCall('aFacSave', [K, 'key', x.first, x.last, x.email, x.role]).then(function () { b.textContent = 'Sent'; }).catch(function (e) { b.textContent = 'Try again'; b.disabled = false; }); }; });
+    var farm = {};
+    [].forEach.call(document.querySelectorAll('[data-fm]'), function (b) { b.onclick = function () { var i = b.getAttribute('data-fm'), x = r.facs[+i]; if (!farm[i]) { farm[i] = 1; b.textContent = 'Click again to remove'; setTimeout(function () { farm[i] = 0; b.textContent = 'Remove'; }, 4000); return; } frun('remove', x, ppEsc(x.first) + ' is no longer a facilitator and their key stops working. Add them again anytime.'); }; });
+    if (location.hash === '#facs' || FJUMP) { FJUMP = false; var fe = document.getElementById('facs'); if (fe) fe.scrollIntoView(); }
     var run = function (op, x, first, last, done) { ppCall('aRosterSave', [K, op, first, last, x.email]).then(function () { rosterView('<div class="ok">' + done + '</div>'); }).catch(function (e) { rosterView('<div class="err">' + ppEsc(e.message) + '</div>'); }); };
     var pk = document.getElementById('poke');
     if (pk) pk.onclick = function () { pk.disabled = true; pk.textContent = 'Sending...'; ppCall('aPokeUnseen', [K]).then(function (l) { rosterView('<div class="ok">' + (l.length ? 'Sent a sign-in reminder to ' + l.map(ppEsc).join(', ') + '.' : 'Nobody to send to right now. Each man gets at most one reminder every 12 hours.') + '</div>'); }).catch(function (e) { rosterView('<div class="err">' + ppEsc(e.message) + '</div>'); }); };
