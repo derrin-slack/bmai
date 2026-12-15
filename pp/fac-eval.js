@@ -33,6 +33,7 @@ function evDbTop(r) {
 }
 function evDbBind(r) {
   var ev = r.ev || {};
+  [].forEach.call(app.querySelectorAll('[data-lab]'), function (b) { b.onclick = function () { evLabOpen(b.getAttribute('data-lab'), b.getAttribute('data-nm')); }; });
   [].forEach.call(app.querySelectorAll('[data-qrshow]'), function (b) {
     b.onclick = function () {
       var q = ev.qr[+b.getAttribute('data-qrshow')], px = Math.min(520, Math.floor(Math.min(innerWidth, innerHeight) * 0.68));
@@ -192,4 +193,57 @@ function inRender() {
   app.querySelector('.dbw').innerHTML = h;
   [].forEach.call(app.querySelectorAll('[data-scope]'), function (b) { b.onclick = function () { EVS.scope = b.getAttribute('data-scope'); inView(); }; });
   document.getElementById('incopy').onclick = function () { var b = this; try { navigator.clipboard.writeText(r.impact.line).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy line'; }, 1600); }); } catch (e) { prompt('Copy this line', r.impact.line); } };
+}
+
+/* ---------- Labs 2.3 and 2.4: view a man's lab, take the points back, restore them ---------- */
+var LAB_F = {
+  '23': [['job', 'The work task he does most'], ['predict', 'His prediction'], ['why', 'Why he thinks it fits'], ['prompt', 'His CRAFT prompt'], ['tool2', 'The other tool he tried'], ['verdict', 'His verdict'], ['link', 'Proof link']],
+  '24': [['prompt', 'His CRAFT prompt'], ['__tools', ''], ['__cast', ''], ['learn', 'What surprised him'], ['link', 'Proof link']]
+};
+var LAB_ROLES = ['The All-Rounder', 'The Editor', 'The Researcher', 'The Office Assistant'];
+function evLabCell(x) {
+  var st = x.lst || [], back = st.filter(function (s) { return s === 'b'; }).length, dot = function (s, n) { var c = s === 'd' ? '#0f6b58' : s === 'b' ? '#9c2b2b' : s === 'p' ? '#d9a400' : '#d6d0c6'; return '<span title="Lab ' + n + '" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + c + '"></span>'; };
+  return '<button class="lbv" data-lab="' + ppEsc(x.id) + '" data-nm="' + ppEsc(x.full || x.name) + '">' + dot(st[0], '2.3') + dot(st[1], '2.4') + '<span>' + x.labs + ' of 2' + (back ? ', ' + back + ' sent back' : '') + '</span><u>View</u></button>';
+}
+function evLabOpen(id, nm) {
+  var m = evModal('<div class="evhead"><div class="k">Labs 2.3 and 2.4</div><h2>' + ppEsc(nm) + '</h2><button class="x" data-close="1" aria-label="Close">&times;</button></div><div style="padding:22px 24px"><span class="spin"></span> Loading his labs...</div>', true);
+  var body = function () { return m.el.querySelector('.evdlg > div:last-child'); };
+  var load = function (msg) {
+    ppCall('aLab', [K, id]).then(function (r) {
+      var h = (msg || '') + '<p class="muted" style="margin:0;font-size:13px">Each finished lab adds 40 points right away. If a lab is empty, off-topic or copied, take the points back with a short note. He gets an email with your note, and the points return when he fixes it and clicks Finish again.</p>';
+      ['23', '24'].forEach(function (n) { h += evLabBlock(n, r['l' + n]); });
+      body().innerHTML = h; body().style.cssText = 'padding:20px 24px 24px;display:flex;flex-direction:column;gap:16px';
+      [].forEach.call(body().querySelectorAll('[data-lfo]'), function (b) { b.onclick = function () { b.textContent = 'Opening...'; ppCall('aLabFile', [K, id, b.getAttribute('data-lfo')]).then(function (f) { ppDownload(f); b.textContent = 'Open'; }).catch(function (e) { b.textContent = e.message; }); }; });
+      [].forEach.call(body().querySelectorAll('[data-lset]'), function (b) {
+        b.onclick = function () {
+          var a = b.getAttribute('data-lset').split(':'), note = body().querySelector('#ln' + a[1]);
+          b.disabled = true; b.textContent = 'Saving...';
+          ppCall('aLabSet', [K, id, a[1], a[0], note ? note.value : '']).then(function (res) {
+            load('<div class="ok">' + (a[0] === 'back' ? 'Lab ' + a[1].charAt(0) + '.' + a[1].charAt(1) + ' was sent back and its 40 points came off. He has your note by email.' : 'Lab ' + a[1].charAt(0) + '.' + a[1].charAt(1) + ' points are restored.') + ' His total is now ' + res.points + ' points.</div>');
+            if (TAB === 'db' && typeof render === 'function') render();
+          }).catch(function (e) { b.disabled = false; b.textContent = a[0] === 'back' ? 'Take Back Points' : 'Restore Points'; var er = body().querySelector('#le' + a[1]); if (er) er.textContent = e.message; });
+        };
+      });
+    }).catch(function (e) { body().innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+  };
+  load();
+}
+function evLabBlock(n, l) {
+  var title = n === '23' ? 'Lab 2.3 | Meet the characters' : 'Lab 2.4 | Put the characters on trial', when = function (t) { return t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+  var pill = !l ? ['Not started', '#eeeae3', '#545455'] : l.done ? ['Finished | +40 points', '#d8efe8', '#0b4f41'] : l.back ? ['Sent back | 0 points', '#fbeceb', '#9c2b2b'] : ['In progress', '#fff3cc', '#5c4300'];
+  var h = '<section style="border:1px solid #e3ded5;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><b style="font-family:Archivo,Arial,sans-serif;font-size:17px">' + title + '</b><span class="dbpill" style="background:' + pill[1] + ';color:' + pill[2] + '">' + pill[0] + '</span></div>';
+  if (!l) return h + '<p class="muted" style="margin:0">He has not opened this lab yet.</p></section>';
+  h += '<div class="muted" style="font-size:13px">' + (l.doneAt ? 'Finished ' + when(l.doneAt) + ' | ' : '') + 'Last saved ' + when(l.at) + '</div>';
+  var f = l.f || {}, row = function (lbl, val, pre) { return '<div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#545455">' + lbl + '</div><div style="font-size:15px;line-height:22px' + (pre ? ';white-space:pre-wrap' : '') + '">' + (val ? val : '<span class="muted">Blank</span>') + '</div></div>'; };
+  LAB_F[n].forEach(function (x) {
+    if (x[0] === '__tools') { h += [1, 2, 3].map(function (i) { return row('Tool ' + i + (f['tool' + i] ? ': ' + ppEsc(f['tool' + i]) : '') + (f['score' + i] ? ' | Score ' + ppEsc(f['score' + i]) + ' of 3' : ''), ppEsc(f['fact' + i] || '')); }).join(''); return; }
+    if (x[0] === '__cast') { h += row('His cast', LAB_ROLES.map(function (r, i) { var t = f['t' + (i + 1)], w = f['w' + (i + 1)]; return '<b>' + r + ':</b> ' + (t ? ppEsc(t) : '<span class="muted">blank</span>') + (w ? ' | ' + ppEsc(w) : ''); }).join('<br>')); return; }
+    if (x[0] === 'link') { if (f.link) h += row(x[1], '<a href="' + ppEsc(f.link) + '" target="_blank" rel="noopener">' + ppEsc(f.link) + '</a>'); return; }
+    h += row(x[1], ppEsc(f[x[0]] || ''), x[0] === 'prompt');
+  });
+  if ((l.files || []).length) h += row('Files', l.files.map(function (x) { return '<span style="display:inline-flex;gap:8px;align-items:center;margin:4px 10px 0 0">' + ppEsc(x.name) + ' <button class="evb" data-lfo="' + ppEsc(x.id) + '" style="padding:5px 10px">Open</button></span>'; }).join(''));
+  var mine = WHO && WHO.personal;
+  if (l.back) h += '<div style="border-left:5px solid #9c2b2b;background:#fbeceb;border-radius:8px;padding:10px 12px;font-size:14px"><b>Sent back by ' + ppEsc(l.back.by) + ' on ' + when(l.back.at) + ':</b> ' + ppEsc(l.back.note) + '</div>' + (mine ? '<div><button class="evb" data-lset="restore:' + n + '">Restore Points</button> <span id="le' + n + '" style="color:#9c2b2b;font-size:13px;font-weight:600"></span></div>' : '');
+  else if (l.done && mine) h += '<details><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#9c2b2b">Take the 40 points back</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><label for="ln' + n + '" style="font-size:13px;font-weight:700">Note to him (he sees this in his email)</label><textarea id="ln' + n + '" style="min-height:70px;font:inherit;font-size:14px;padding:10px;border:1px solid #c3bcb1;border-radius:8px" placeholder="Example: Step 6 is blank. Tell us which tool won for your job and why, then finish again."></textarea><div><button class="evb" data-lset="back:' + n + '" style="border-color:#9c2b2b;color:#9c2b2b">Take Back Points</button> <span id="le' + n + '" style="color:#9c2b2b;font-size:13px;font-weight:600"></span></div></div></details>';
+  return h + '</section>';
 }
