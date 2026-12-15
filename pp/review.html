@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="pp.css?v=6d">
 <script src="pp-common.js?v=4"></script>
 <script src="qrcode.js"></script>
-<script src="fac-eval.js?v=3"></script>
+<script src="fac-eval.js?v=4"></script>
 <style>
 .chips .chip{border:0;cursor:default;background:none}
 .qrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
@@ -421,6 +421,7 @@ function dbRender() {
       var medal = x.rank <= 3 && x.points > 0;
       return '<tr><td><span class="lbrank' + (medal ? ' top' : '') + '">' + x.rank + '</span></td><td style="font-weight:700">' + ppEsc(x.name) + '</td><td style="font-family:Archivo,Arial,sans-serif;font-weight:800;font-size:17px">' + x.points + '</td><td class="muted">' + (x.pending ? '+' + x.pending : '0') + '</td><td>' + (x.streak ? x.streak + (x.streak === 1 ? ' day' : ' days') : '<span class="muted">0</span>') + '</td><td>' + x.courses + ' of ' + r.courseTotal + '</td></tr>';
     }).join('') + '</tbody></table></div>' + (B.length > 5 ? '<button class="dbmore" id="dblm">' + (DBL ? 'Show less' : 'See all ' + B.length) + '</button>' : '') : '<p style="margin:0">No points yet.</p>') + '</section>';
+  h += evSigCard(r);
   h += '<section class="dbcard"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px"><h2 class="dbh2">Credential tracker</h2><div style="display:flex;gap:6px;flex-wrap:wrap">' +
     [['all', 'All ' + cnt.all], ['risk', 'At risk ' + cnt.risk], ['ready', 'Credential ready ' + cnt.ready]].map(function (f) { return '<button class="dbf' + (DBF === f[0] ? ' on' : '') + '" data-dbf="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div></div>' +
     '<p class="muted" style="margin:0;font-size:13px">BMAI credential: ' + r.need + ' of 4 days, all ' + r.proofTotal + ' Proof Packet pieces approved and a released scorecard. The Google AI Professional Certificate is tracked alongside it: courses from verified check-ins, then his certificate link from Proof Packet piece 7.</p>' +

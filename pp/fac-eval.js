@@ -33,6 +33,7 @@ function evDbTop(r) {
 }
 function evDbBind(r) {
   var ev = r.ev || {};
+  evSigBind(r);
   [].forEach.call(app.querySelectorAll('[data-lab]'), function (b) { b.onclick = function () { evLabOpen(b.getAttribute('data-lab'), b.getAttribute('data-nm')); }; });
   [].forEach.call(app.querySelectorAll('[data-qrshow]'), function (b) {
     b.onclick = function () {
@@ -246,4 +247,22 @@ function evLabBlock(n, l) {
   if (l.back) h += '<div style="border-left:5px solid #9c2b2b;background:#fbeceb;border-radius:8px;padding:10px 12px;font-size:14px"><b>Sent back by ' + ppEsc(l.back.by) + ' on ' + when(l.back.at) + ':</b> ' + ppEsc(l.back.note) + '</div>' + (mine ? '<div><button class="evb" data-lset="restore:' + n + '">Restore Points</button> <span id="le' + n + '" style="color:#9c2b2b;font-size:13px;font-weight:600"></span></div>' : '');
   else if (l.done && mine) h += '<details><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#9c2b2b">Take the 40 points back</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><label for="ln' + n + '" style="font-size:13px;font-weight:700">Note to him (he sees this in his email)</label><textarea id="ln' + n + '" style="min-height:70px;font:inherit;font-size:14px;padding:10px;border:1px solid #c3bcb1;border-radius:8px" placeholder="Example: Step 6 is blank. Tell us which tool won for your job and why, then finish again."></textarea><div><button class="evb" data-lset="back:' + n + '" style="border-color:#9c2b2b;color:#9c2b2b">Take Back Points</button> <span id="le' + n + '" style="color:#9c2b2b;font-size:13px;font-weight:600"></span></div></div></details>';
   return h + '</section>';
+}
+
+/* ---------- certificate signatures (lead facilitator only) ---------- */
+function evSigCard(r) {
+  if (!r.sigs) return '';
+  var n = r.sigs.filter(function (s) { return s.signed; }).length;
+  return '<section class="dbcard" id="sigcard"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px"><h2 class="dbh2">Certificate signatures</h2><span class="dbpill" style="background:' + (n === r.sigs.length ? '#d8efe8;color:#0b4f41' : '#fff3cc;color:#5c4300') + '">' + n + ' of ' + r.sigs.length + ' signed</span></div>' +
+    '<p class="muted" style="margin:0;font-size:13px">Each signer has a private link. Email Link sends it in a BMAI email; Copy Link puts it on your clipboard for a text. When all four are in, the signatures go onto the certificate in Certifier.</p>' +
+    '<div style="display:flex;flex-direction:column">' + r.sigs.map(function (s, i) {
+      return '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #e3ded5"><div style="flex:1 1 220px;min-width:0"><b style="font-size:15px">' + ppEsc(s.name) + '</b><div class="muted" style="font-size:12.5px">' + ppEsc(s.title) + '</div></div>' +
+        '<span class="dbpill" style="background:' + (s.signed ? '#d8efe8;color:#0b4f41' : '#eeeae3;color:#545455') + '">' + (s.signed ? 'Signed ' + new Date(s.signed).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Not signed yet') + '</span>' +
+        '<div style="display:flex;gap:6px"><button class="evb" data-sigcopy="' + i + '">Copy Link</button><button class="evb' + (s.signed ? '' : ' gold') + '" data-sigsend="' + i + '">Email Link</button></div></div>';
+    }).join('') + '</div></section>';
+}
+function evSigBind(r) {
+  if (!r.sigs) return;
+  [].forEach.call(app.querySelectorAll('[data-sigcopy]'), function (b) { b.onclick = function () { var s = r.sigs[+b.getAttribute('data-sigcopy')]; (navigator.clipboard ? navigator.clipboard.writeText(s.link) : Promise.reject()).then(function () { b.textContent = 'Copied'; }).catch(function () { prompt('Copy this link', s.link); }); }; });
+  [].forEach.call(app.querySelectorAll('[data-sigsend]'), function (b) { b.onclick = function () { var s = r.sigs[+b.getAttribute('data-sigsend')]; b.disabled = true; b.textContent = 'Sending...'; ppCall('aSigSend', [K, s.email]).then(function () { b.textContent = 'Sent'; }).catch(function (e) { b.disabled = false; b.textContent = 'Try again'; b.title = e.message; }); }; });
 }
