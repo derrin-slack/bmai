@@ -414,7 +414,7 @@ function dbRender() {
   var cnt = { all: r.rows.length, risk: r.rows.filter(function (x) { return x.status === 'risk' || x.status === 'missed'; }).length, ready: r.rows.filter(function (x) { return x.status === 'ready'; }).length };
   var rows = r.rows.filter(function (x) { return DBF === 'all' || (DBF === 'risk' ? (x.status === 'risk' || x.status === 'missed') : x.status === 'ready'); });
   var B = r.board || [];
-  h += '<section class="dbcard"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px"><h2 class="dbh2">Leaderboard</h2><span class="muted" style="font-size:13px">Live | Study Challenge ends Sat, Dec 19, 9:30 AM</span></div>' +
+  h += '<section class="dbcard"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px"><h2 class="dbh2">Leaderboard</h2><span class="muted" style="font-size:13px">Live | ' + (Date.now() >= Date.UTC(2026, 11, 20, 14, 30) ? 'Round 2 runs to Sat, Jan 16, 9:30 AM' : 'Round 1 Top 3 named Sun, Dec 20, 9:30 AM') + '</span></div>' +
     '<p class="muted" style="margin:0;font-size:13px">Verified points, plus 5 for every check-in. Pending points count once you verify the proof. The men see first name and last initial only.</p>' +
     (B.length ? '<div style="overflow-x:auto"><table class="dbtbl" style="min-width:620px"><thead><tr><th style="width:70px">Rank</th><th>Participant</th><th>Points</th><th>Pending</th><th>Streak</th><th>Google courses</th></tr></thead><tbody>' +
     (DBL ? B : B.slice(0, 5)).map(function (x) {
