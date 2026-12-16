@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My BMAI Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=6d">
+<link rel="stylesheet" href="pp.css?v=7">
 <script src="pp-common.js?v=4"></script>
 </head>
 <body>
@@ -78,7 +78,7 @@ function render() {
   f();
 }
 function tabbar() {
-  var locked = !ME.built;
+  var locked = !ME.built && counts() < 8;
   var t = [['ch', 'Study Challenge'], ['ck', 'Daily Check-In'], ['lb', 'Labs'], ['sc', 'Self-Check'], ['pp', 'Proof Packet'], ['my', 'Make It Yours'], ['dir', 'Cohort']];
   var cur = VIEW.indexOf('lab') === 0 ? 'lb' : VIEW;
   var res = '<a class="rbtn" href="' + ROADMAP + '" target="_blank" rel="noopener" download>' + ICON.dl + 'Road Map</a><a class="rbtn" href="' + CHECKLIST + '" target="_blank" rel="noopener" download>' + ICON.dl + 'Checklist</a><button class="rbtn help" data-help="1">' + ICON.help + 'Get Help</button>';
@@ -677,18 +677,273 @@ function uploadAll(list, prefix, box) {
 }
 
 /* ================= Make It Yours ================= */
+var MK = null, MKS = 0, MKT = null, MKBUSY = false;
+var MK_STEPS = [['C', 'Context', 'Who will read it', 0], ['R', 'Role', 'How you show up', 0], ['A', 'Ask', 'What you want next', 0], ['F', 'Format', 'How it looks', 1], ['T', 'Tone', 'How it sounds', 1], ['&#9733;', 'Preview and build', 'Official packet plus your prompt', 2]];
+var MK_READERS = [['hm', 'Hiring manager'], ['boss', 'My current boss'], ['client', 'A client'], ['school', 'A school or program']];
+var MK_ASKS = [['interview', 'Invite me to interview'], ['project', 'Talk with me about a project'], ['linkedin', 'Connect with me on LinkedIn']];
+var MK_STRS = [['workflow', 'Workflow'], ['judgment', 'Judgment'], ['tools', 'Tools']];
+var MK_STR_LONG = { workflow: 'automating workflows', judgment: 'judgment with AI', tools: 'choosing the right AI tools' };
+var MK_STR_PIECE = { workflow: 'workflow', judgment: 'judgment', tools: 'cast' };
+var MK_NAMES = { build: 'Strongest build', workflow: 'Workflow', judgment: 'Judgment call', rules: 'Five rules', builds: 'What I built', cast: 'Cast' };
+var MK_THEMES = [['signal', 'Signal', 'Bold dark header'], ['studio', 'Studio', 'Photo sidebar'], ['clean', 'Clean', 'Light and minimal']];
+var MK_ACCS = [['gold', '#ffbb00', 'Gold', '#14110f'], ['teal', '#0f6b58', 'Teal', '#f5f3ef'], ['ox', '#4a2023', 'Oxblood', '#f5f3ef']];
+var MK_TONES = [['confident', 'Confident and direct', '"I built a tool that saves my crew 3 hours a week."'], ['warm', 'Warm and community-minded', '"Proud to share what my cohort and I built."'], ['polished', 'Polished and corporate', '"Delivered a workflow that cut reporting time 80%."']];
+var MK_OUTS = [['about', 'LinkedIn About'], ['cover', 'Cover letter'], ['story', 'Interview story']];
+
+function mkUnlocked() { return !!ME.built || counts() === 8; }
+function mkInit() { return ((ME.first || '').charAt(0) + (String(ME.last || '').replace(/\(.*?\)/g, '').trim().charAt(0) || '')).toUpperCase(); }
+function mkAcc() { var a = MK.mk.f.accent; return MK_ACCS.filter(function (x) { return x[0] === a; })[0] || MK_ACCS[0]; }
+function mkAv(size) {
+  if (MK.photo) return '<img class="mkav" src="' + MK.photo + '" alt="Your headshot" style="width:' + size + 'px;height:' + size + 'px">';
+  var a = mkAcc(); return '<span class="mkav" aria-hidden="true" style="width:' + size + 'px;height:' + size + 'px;background:' + a[1] + ';color:' + a[3] + ';font-size:' + Math.round(size * .38) + 'px">' + ppEsc(mkInit()) + '</span>';
+}
+function mkDefaultOrder(str) {
+  var o = ['build']; (str || []).forEach(function (s) { var k = MK_STR_PIECE[s]; if (k && o.indexOf(k) < 0) o.push(k); });
+  ['build', 'workflow', 'judgment', 'rules', 'builds', 'cast'].forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); }); return o;
+}
 function myView() {
-  var h;
-  if (!ME.built) {
-    var n = counts();
+  if (!mkUnlocked()) {
+    var n = counts(), h;
     h = '<section class="box lockcard"><div class="ic">' + ICON.lock.replace(/14/g, '28') + '</div><div class="eyebrow" style="margin-top:14px">Unlocks after 8 approvals | ' + n + ' of 8 so far</div><h1 style="font-size:30px;margin-top:4px">Make It Yours</h1><p class="sub" style="max-width:640px;margin:8px auto 0">When a facilitator approves all 8 pieces, this is where you shape your Proof Packet with the CRAFT framework, then download your packet, portfolio, slide deck and social posts.</p>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;max-width:820px;margin:22px auto 0;text-align:left">' +
       [['C', 'Context', 'Who will read your packet'], ['R', 'Role', 'The job you are going for'], ['A', 'Ask', 'What you want them to do next'], ['F', 'Format', 'Your theme, accent color and photo'], ['T', 'Tone', 'How you want to sound']].map(function (x) { return '<div class="card" style="cursor:default;flex-direction:column;align-items:flex-start;gap:4px"><span class="dot" style="background:#ffbb00;color:#14110f">' + x[0] + '</span><b>' + x[1] + '</b><span class="muted">' + x[2] + '</span></div>'; }).join('') +
       '</div><div class="bar" style="width:min(420px,90%);margin:22px auto 0;background:#eeeae3;height:12px"><span style="width:' + (n / 8 * 100) + '%;height:12px"></span></div><div class="row" style="justify-content:center;margin-top:18px"><button class="btn gold" data-go="pp">Finish my pieces</button></div></section>';
     app.innerHTML = tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; bindShell(); return;
   }
-  app.innerHTML = tabbar() + '<div class="wrap"><section class="panel" id="panel" style="flex:none"></section>' + supCard() + '</div>'; bindShell(); outView();
+  if (!MK) {
+    app.innerHTML = tabbar() + '<div class="wrap"><section class="box"><span class="spin"></span> Loading your choices...</section></div>'; bindShell();
+    ppCall('mkGet', [T]).then(function (r) { MK = r; MKS = r.saved ? r.mk.step : 0; if (VIEW === 'my') mkRender(); })
+      .catch(function (e) { app.querySelector('.box').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+    return;
+  }
+  mkRender();
 }
+function mkRender() {
+  var side = '<aside class="mkside" aria-label="Make it yours steps"><div class="eyebrow mkst">Make it yours with CRAFT</div><ol class="mksteps">' + MK_STEPS.map(function (s, i) {
+    var st = s[3] < MKS ? 'done' : s[3] === MKS ? 'on' : '';
+    var dot = st === 'done' ? '&#10003;' : s[0];
+    return '<li><button class="mkstep ' + st + (i === 5 ? ' star' : '') + '" data-mks="' + s[3] + '" data-mkc="' + i + '"' + (st === 'on' ? ' aria-current="step"' : '') + '><span class="l">' + dot + '</span><span><b>' + s[1] + '</b><small>' + s[2] + '</small></span></button></li>';
+  }).join('') + '</ol><p class="muted mknote">The same five parts you use to write a strong prompt. Here they build your packet.</p></aside>';
+  app.innerHTML = tabbar() + '<div class="wrap"><div class="mkw">' + side + '<div class="mkmain" id="mkmain"></div></div>' + supCard() + '</div>';
+  bindShell();
+  [].forEach.call(document.querySelectorAll('[data-mks]'), function (b) {
+    b.onclick = function () { var s = +b.getAttribute('data-mks'), c = +b.getAttribute('data-mkc'); mkGo(s, c); };
+  });
+  var ol = document.querySelector('.mksteps'), on = ol && ol.querySelector('.mkstep.on');
+  if (on && ol.scrollWidth > ol.clientWidth) ol.scrollLeft = on.parentNode.offsetLeft - 8;
+  mkScreen();
+}
+function mkGo(s, card) {
+  MKS = s; MK.mk.step = Math.min(s, 2); mkSave(); mkRender();
+  var el = card != null && document.getElementById('mkc' + card);
+  if (el && s < 2) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0 });
+}
+function mkCard(i, title, inner, cls) {
+  var s = MK_STEPS[i];
+  return '<section class="mkcard' + (cls ? ' ' + cls : '') + '" id="mkc' + i + '"><h2><span class="mkl mkl' + i + '">' + s[0] + '</span>' + title + '</h2>' + inner + '</section>';
+}
+function mkChip(name, val, label, on, type) {
+  return '<label class="chip mkchip' + (on ? ' on' : '') + '"><input type="' + (type || 'radio') + '" name="' + name + '" value="' + ppEsc(val) + '"' + (on ? ' checked' : '') + '> ' + label + '</label>';
+}
+function mkFoot(back, next, nextLabel) {
+  return '<div class="mkfoot">' + (back != null ? '<button class="btn line" data-mkgo="' + back + '">Back</button>' : '<span></span>') + '<span class="muted" id="mksv" aria-live="polite">Saved as you go</span>' + (next != null ? '<button class="btn gold" data-mkgo="' + next + '">' + nextLabel + '</button>' : '<span></span>') + '</div>';
+}
+function mkScreen() {
+  var M = document.getElementById('mkmain'), k = MK.mk, h;
+  if (MKS === 0) {
+    var lead = MK.leads.map(function (x) { return mkChip('lead', x.v, ppEsc(x.n), k.r.lead === x.v); }).join('');
+    h = '<div class="eyebrow">Steps 1 to 3 of 5</div><h1 class="mkh">Who it is for, who you are, what you want</h1><p class="sub">Your 8 approved pieces stay word for word. These choices decide what leads, and what the reader is asked to do.</p><div class="mkcards">' +
+      mkCard(0, 'Context', '<div class="mkq">Who will read your packet?</div><div class="chips">' + MK_READERS.map(function (x) { return mkChip('reader', x[0], x[1], k.c.reader === x[0]); }).join('') + '</div>' +
+        '<label for="mkrole" class="mkq">The kind of role you want next</label><input type="text" id="mkrole" maxlength="80" placeholder="Example: Operations supervisor" value="' + ppEsc(k.c.role) + '">' +
+        '<label for="mkind" class="mkq">Industry (optional)</label><input type="text" id="mkind" maxlength="80" placeholder="Example: Logistics and warehousing" value="' + ppEsc(k.c.ind) + '">') +
+      mkCard(1, 'Role', '<label for="mkhead" class="mkq">Your headline (one line)</label><textarea id="mkhead" maxlength="140" rows="2">' + ppEsc(k.r.head) + '</textarea><div class="muted" style="margin-top:4px">Starts from your elevator pitch. Edit it.</div>' +
+        '<div class="mkq">Lead with which build?</div><div class="chips mkcol">' + lead + '</div>' +
+        '<div class="mkq">Show these strengths first</div><div class="chips">' + MK_STRS.map(function (x) { return mkChip('str', x[0], x[1], k.r.str.indexOf(x[0]) >= 0, 'checkbox'); }).join('') + '</div>') +
+      mkCard(2, 'Ask', '<div class="mkq">What do you want the reader to do?</div><div class="chips mkcol">' + MK_ASKS.map(function (x) { return mkChip('ask', x[0], x[1], k.a.ask === x[0]); }).join('') + '</div>' +
+        '<div class="mkq">How they reach you (pick any)</div>' +
+        [['email', 'Email', 'email', 'you@email.com'], ['linkedin', 'LinkedIn link', 'url', 'linkedin.com/in/yourname'], ['phone', 'Phone', 'tel', '317-555-0100']].map(function (x) {
+          var on = k.a.show[x[0]];
+          return '<div class="mkct"><label class="chip mkchip' + (on ? ' on' : '') + '"><input type="checkbox" name="show" value="' + x[0] + '"' + (on ? ' checked' : '') + '> ' + x[1] + '</label><input type="' + x[2] + '" id="mkv_' + x[0] + '" aria-label="' + x[1] + '" maxlength="140" placeholder="' + x[3] + '" value="' + ppEsc(k.a[x[0]]) + '"' + (on ? '' : ' hidden') + '></div>';
+        }).join('') + '<div class="muted" style="margin-top:6px">Only what you check appears on your packet.</div>', 'gold') +
+      '</div>' + mkFoot(null, 1, 'Next: Format');
+  } else if (MKS === 1) {
+    var thumbs = MK_THEMES.map(function (x) { return '<label class="mkth' + (k.f.theme === x[0] ? ' on' : '') + '"><input type="radio" name="theme" value="' + x[0] + '"' + (k.f.theme === x[0] ? ' checked' : '') + '>' + mkThumb(x[0]) + '<span><b>' + x[1] + '</b> ' + x[2] + '</span></label>'; }).join('');
+    var accs = MK_ACCS.map(function (x) { return '<label class="mksw' + (k.f.accent === x[0] ? ' on' : '') + '" title="' + x[2] + '"><input type="radio" name="accent" value="' + x[0] + '"' + (k.f.accent === x[0] ? ' checked' : '') + ' aria-label="' + x[2] + '"><span style="background:' + x[1] + '"></span></label>'; }).join('');
+    var order = '<div class="mkorder" id="mkorder" role="list">' + k.f.order.map(function (o, i) { return '<button type="button" class="mkpc" role="listitem" data-k="' + o + '" aria-label="' + MK_NAMES[o] + ', position ' + (i + 1) + '. Use arrow keys to move."><span class="gr" aria-hidden="true">&#8942;&#8942;</span> <span class="n">' + (i + 1) + '</span> ' + MK_NAMES[o] + '</button>'; }).join('') + '</div>';
+    h = '<div class="eyebrow">Steps 4 and 5 of 5</div><h1 class="mkh">How it looks and how it sounds</h1><div class="mkcards mkft">' +
+      mkCard(3, 'Format', '<div class="mkq">Pick a theme</div><div class="mkths">' + thumbs + '</div>' +
+        '<div class="mkfr"><div><div class="mkq">Accent color</div><div class="row" style="gap:8px">' + accs + '<span class="muted" id="mkaccn">' + mkAcc()[2] + '</span></div></div>' +
+        '<div><div class="mkq">Headshot (optional)</div><div class="row" style="gap:12px;align-items:center"><span id="mkavw">' + mkAv(56) + '</span><span class="row" style="gap:8px">' +
+        '<label class="btn line mkup" for="mkpf">Upload a photo</label><input type="file" id="mkpf" accept="image/*" hidden>' +
+        (MK.dirPhoto && !MK.photo ? '<button class="btn line" id="mkdirp">Use cohort photo</button>' : '') + (MK.photo ? '<button class="btn ox" id="mkrmp">Remove photo</button>' : '') + '</span></div>' +
+        '<div class="muted" id="mkpm" style="margin-top:6px">' + (MK.photo ? 'Your photo appears on your packet and deck.' : 'No photo? Your initials appear instead, like this.') + '</div></div></div>' +
+        '<div class="mkq">Order of your pieces (drag to move)</div>' + order + '<div class="muted" style="margin-top:6px">Your pitch always opens the packet. Why it counts always closes it.' + (k.f.ordered ? ' <button class="linkbtn" id="mkreord">Reset order</button>' : '') + '</div>') +
+      mkCard(4, 'Tone', '<div class="mkq">How should your posts and prompt sound?</div><div class="mktones">' + MK_TONES.map(function (x) { return '<label class="mktone' + (k.t === x[0] ? ' on' : '') + '"><input type="radio" name="tone" value="' + x[0] + '"' + (k.t === x[0] ? ' checked' : '') + '><b>' + x[1] + '</b><span>' + x[2] + '</span></label>'; }).join('') + '</div><div class="muted" style="margin-top:10px">Tone shapes your social posts and your prompt. Your approved pieces stay in your own words.</div>') +
+      '</div>' + mkFoot(0, 2, 'Preview my packet');
+  } else {
+    var built = ME.built, theme = MK_THEMES.filter(function (x) { return x[0] === k.f.theme; })[0][1];
+    h = '<div class="mkbuild"><div class="mkpv"><div class="eyebrow">Preview: page 1 of your Proof Packet</div><div class="mkpage" id="mkpage"><div class="mkpl"><span class="spin"></span> Drawing your preview...</div></div>' +
+      '<div class="muted" style="margin-top:8px">Theme: ' + theme + ', ' + mkAcc()[2].toLowerCase() + ' accent, ' + (MK.photo ? 'your photo' : 'initials') + '. Page 2 holds the rest of your pieces.</div></div>' +
+      '<div class="mkopts"><section class="mkopt one"><div class="eyebrow" style="color:#0f6b58">Option 1 | Official</div><h2>Build my official packet</h2><p>Ready in about 30 seconds: Proof Packet PDF, portfolio PDF, a slide deck with a share link, and 3 social posts. Carries the <b>Reviewed by a BMAI facilitator</b> seal because every word was approved.</p>' +
+      '<div class="row" style="margin-top:12px"><button class="btn gold" id="mkbuild">' + (built && built.by === 'man' ? 'Rebuild my packet' : 'Build my packet') + '</button><span class="muted">Change any choice and rebuild anytime.</span></div><div id="mkbmsg"></div></section>' +
+      '<section class="mkopt two"><div class="eyebrow">Option 2 | Bonus</div><h2>Make it your own with your AI tool</h2><p>Copy this CRAFT prompt into your All-Rounder (ChatGPT, Claude, Copilot or Gemini) for a cover letter, a LinkedIn About section or an interview story.</p>' +
+      '<div class="chips" style="margin-top:10px">' + MK_OUTS.map(function (x) { return mkChip('out', x[0], x[1], k.out === x[0]); }).join('') + '</div>' +
+      '<pre class="mkprompt" id="mkprompt">' + mkPromptHtml() + '</pre><div class="mkcopy"><button class="btn line" id="mkcp">Copy prompt</button><span class="mkverify"><b>Run VERIFY before you use it.</b> AI can change your facts. What it writes is your version, not the facilitator-reviewed packet.</span></div></section></div></div>' +
+      (built ? '<section class="panel" id="panel" style="margin-top:22px"></section>' : '') + mkFoot(1, null);
+  }
+  M.innerHTML = h;
+  mkBind();
+  if (MKS === 2) { mkPreview(); if (ME.built) outView(); }
+}
+function mkThumb(t) {
+  var a = mkAcc(), ln = function (w) { return '<i style="width:' + w + '%"></i>'; }, L = ln(90) + ln(70) + ln(84) + ln(60) + ln(78);
+  if (t === 'signal') return '<span class="tb sig"><span class="hd" style="border-bottom-color:' + a[1] + '"><span class="c" style="background:' + a[1] + '"></span><span class="nm">' + ppEsc(ME.first) + '</span></span><span class="ln"><i class="ld" style="border-left-color:' + a[1] + '"></i>' + L + '</span></span>';
+  if (t === 'studio') return '<span class="tb stu"><span class="sd"><span class="c" style="background:' + a[1] + '"></span>' + ln(70) + ln(50) + '</span><span class="ln"><span class="nm">' + ppEsc(ME.first) + '</span>' + L + '</span></span>';
+  return '<span class="tb cln"><span class="hd" style="border-bottom-color:' + a[1] + '"><span class="nm">' + ppEsc(ME.first) + '</span><span class="c" style="background:' + a[1] + '"></span></span><span class="ln">' + L + '</span></span>';
+}
+function mkBind() {
+  var k = MK.mk, $ = function (id) { return document.getElementById(id); };
+  [].forEach.call(document.querySelectorAll('[data-mkgo]'), function (b) { b.onclick = function () { mkGo(+b.getAttribute('data-mkgo')); }; });
+  var radio = function (name, fn) { [].forEach.call(document.querySelectorAll('input[name="' + name + '"]'), function (x) { x.onchange = function () { fn(x.value); [].forEach.call(document.querySelectorAll('input[name="' + name + '"]'), function (y) { y.closest('label').classList.toggle('on', y.checked); }); mkSave(); }; }); };
+  var text = function (id, fn) { var el = $(id); if (el) el.oninput = function () { fn(el.value); mkSave(); }; };
+  if (MKS === 0) {
+    radio('reader', function (v) { k.c.reader = v; });
+    radio('lead', function (v) { k.r.lead = v; });
+    radio('ask', function (v) { k.a.ask = v; });
+    text('mkrole', function (v) { k.c.role = v; }); text('mkind', function (v) { k.c.ind = v; }); text('mkhead', function (v) { k.r.head = v.replace(/\s*\n\s*/g, ' '); });
+    ['email', 'linkedin', 'phone'].forEach(function (x) { text('mkv_' + x, function (v) { k.a[x] = v; }); });
+    [].forEach.call(document.querySelectorAll('input[name="str"]'), function (x) {
+      x.onchange = function () {
+        k.r.str = [].filter.call(document.querySelectorAll('input[name="str"]'), function (y) { return y.checked; }).map(function (y) { return y.value; });
+        x.closest('label').classList.toggle('on', x.checked); if (!k.f.ordered) k.f.order = mkDefaultOrder(k.r.str); mkSave();
+      };
+    });
+    [].forEach.call(document.querySelectorAll('input[name="show"]'), function (x) {
+      x.onchange = function () { k.a.show[x.value] = x.checked; x.closest('label').classList.toggle('on', x.checked); var v = $('mkv_' + x.value); v.hidden = !x.checked; if (x.checked && !v.value) v.focus(); mkSave(); };
+    });
+  } else if (MKS === 1) {
+    radio('theme', function (v) { k.f.theme = v; });
+    radio('tone', function (v) { k.t = v; });
+    radio('accent', function (v) { k.f.accent = v; $('mkaccn').textContent = mkAcc()[2]; $('mkavw').innerHTML = mkAv(56); [].forEach.call(document.querySelectorAll('.mkth'), function (l) { var t = l.querySelector('input').value; l.querySelector('.tb').outerHTML = mkThumb(t); }); });
+    mkOrderBind();
+    var ro = $('mkreord'); if (ro) ro.onclick = function () { k.f.ordered = false; k.f.order = mkDefaultOrder(k.r.str); mkSave(); mkScreen(); };
+    var pf = $('mkpf'), pm = $('mkpm');
+    pf.onchange = function () {
+      var f = pf.files && pf.files[0]; if (!f) return;
+      if (!/^image\//.test(f.type)) { pm.innerHTML = '<span style="color:#4a2023">Please choose a photo.</span>'; return; }
+      pm.innerHTML = '<span class="spin"></span> Preparing...';
+      var img = new Image(), u = URL.createObjectURL(f);
+      img.onload = function () {
+        var S = 480, cv = document.createElement('canvas'), z = Math.min(img.naturalWidth, img.naturalHeight); cv.width = cv.height = S;
+        var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, S, S);
+        cx.drawImage(img, (img.naturalWidth - z) / 2, (img.naturalHeight - z) / 2.6, z, z, 0, 0, S, S); URL.revokeObjectURL(u);
+        mkPhoto(cv.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function () { pm.innerHTML = '<span style="color:#4a2023">That photo could not be read. Try a JPG or PNG.</span>'; };
+      img.src = u;
+    };
+    var dp = $('mkdirp'); if (dp) dp.onclick = function () { mkPhoto('dir'); };
+    var rp = $('mkrmp'); if (rp) rp.onclick = function () { mkPhoto(''); };
+  } else {
+    radio('out', function (v) { k.out = v; $('mkprompt').innerHTML = mkPromptHtml(); });
+    $('mkcp').onclick = function () {
+      var b = $('mkcp'), txt = mkPrompt(true);
+      var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy prompt'; }, 2500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { mkCopyFallback(txt); done(); }); else { mkCopyFallback(txt); done(); }
+    };
+    $('mkbuild').onclick = mkBuild;
+  }
+}
+function mkCopyFallback(t) { var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); }
+function mkPhoto(v) {
+  var pm = document.getElementById('mkpm'); pm.innerHTML = '<span class="spin"></span> ' + (v ? 'Saving your photo...' : 'Removing...');
+  ppCall('mkPhoto', [T, v]).then(function (r) { MK.photo = r.photo; mkScreen(); var m = document.getElementById('mkpm'); if (m) m.innerHTML = '<span style="color:#0f6b58;font-weight:700">' + (r.photo ? 'Photo saved.' : 'Photo removed. Your initials appear instead.') + '</span>'; })
+    .catch(function (e) { pm.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; });
+}
+/* Drag to reorder: pointer events work for mouse and touch; arrow keys move the focused piece. */
+function mkOrderBind() {
+  var box = document.getElementById('mkorder'), k = MK.mk, drag = null;
+  var commit = function () {
+    k.f.order = [].map.call(box.querySelectorAll('.mkpc'), function (b) { return b.getAttribute('data-k'); }); k.f.ordered = true;
+    [].forEach.call(box.querySelectorAll('.mkpc'), function (b, i) { b.querySelector('.n').textContent = i + 1; b.setAttribute('aria-label', MK_NAMES[b.getAttribute('data-k')] + ', position ' + (i + 1) + '. Use arrow keys to move.'); });
+    mkSave();
+  };
+  var move = function (e) {
+    if (!drag) return;
+    var over = document.elementFromPoint(e.clientX, e.clientY), t = over && over.closest && over.closest('.mkpc');
+    if (!t || t === drag || t.parentNode !== box) return;
+    var r = t.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+    var ref = after ? t.nextSibling : t; if (ref !== drag) box.insertBefore(drag, ref);
+  };
+  var up = function () { if (!drag) return; drag.classList.remove('drag'); drag = null; document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); commit(); };
+  [].forEach.call(box.querySelectorAll('.mkpc'), function (b) {
+    b.onpointerdown = function (e) { if (e.button > 0) return; drag = b; b.classList.add('drag'); e.preventDefault(); document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); };
+    b.onkeydown = function (e) {
+      var d = (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : 0; if (!d) return;
+      e.preventDefault(); var sib = d < 0 ? b.previousElementSibling : b.nextElementSibling; if (!sib) return;
+      box.insertBefore(b, d < 0 ? sib : sib.nextSibling); b.focus(); commit();
+    };
+  });
+}
+function mkSave(now) {
+  clearTimeout(MKT); var sv = document.getElementById('mksv'); if (sv) sv.textContent = 'Saving...';
+  var go = function () {
+    return ppCall('mkSave', [T, MK.mk]).then(function (mk) { mk.step = MK.mk.step; MK.mk.f.order = mk.f.order; var s = document.getElementById('mksv'); if (s) s.textContent = 'Saved'; return mk; })
+      .catch(function (e) { var s = document.getElementById('mksv'); if (s) s.innerHTML = '<span style="color:#4a2023">Not saved: ' + ppEsc(e.message) + '</span>'; throw e; });
+  };
+  if (now) return go();
+  MKT = setTimeout(go, 700);
+  return null;
+}
+function mkPreview() {
+  clearTimeout(MKT);
+  ppCall('mkSave', [T, MK.mk]).then(function () { return ppCall('mkPreview', [T]); }).then(function (r) {
+    var pg = document.getElementById('mkpage'); if (!pg) return;
+    pg.innerHTML = '<iframe title="Preview of page 1 of your Proof Packet" sandbox="" scrolling="no" tabindex="-1"></iframe>';
+    var fr = pg.querySelector('iframe'); fr.srcdoc = r.packet;
+    var fit = function () { var s = pg.clientWidth / 816; fr.style.transform = 'scale(' + s + ')'; pg.style.height = Math.round(1056 * s) + 'px'; };
+    fit(); window.addEventListener('resize', fit);
+  }).catch(function (e) { var pg = document.getElementById('mkpage'); if (pg) pg.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+}
+function mkBuild() {
+  if (MKBUSY) return; MKBUSY = true;
+  var b = document.getElementById('mkbuild'), msg = document.getElementById('mkbmsg');
+  b.disabled = true; b.textContent = 'Building...'; msg.innerHTML = '<div class="muted" style="margin-top:10px"><span class="spin"></span> Making your PDFs, deck and posts. This takes about 30 seconds.</div>';
+  clearTimeout(MKT);
+  ppCall('mkSave', [T, MK.mk]).then(function () { return ppCall('mkBuild', [T]); }).then(function () { return ppCall('me', [T]); }).then(function (m) {
+    ME = m; MKBUSY = false; mkScreen();
+    var x = document.getElementById('mkbmsg'); if (x) x.innerHTML = '<div class="ok">Your packet is built. Download it below.</div>';
+    var p = document.getElementById('panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }).catch(function (e) { MKBUSY = false; b.disabled = false; b.textContent = 'Build my packet'; msg.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
+}
+/* ---------- the bonus CRAFT prompt ---------- */
+function mkPieces() {
+  var f = function (k) { return (ME.pieces[k] && ME.pieces[k].f) || {}; }, b = f('build'), w = f('workflow'), j = f('judgment'), r = f('rules'), B = f('builds'), p = f('pitch'), c = f('counts'), ca = f('cast');
+  var builds = [1, 2, 3, 4, 5].filter(function (i) { return B['n' + i]; }).map(function (i) { return '   - ' + B['n' + i] + ': ' + (B['w' + i] || '') + (B['u' + i] ? ' Tools: ' + B['u' + i] + '.' : '') + (B['d' + i] ? ' Next time: ' + B['d' + i] : ''); }).join('\n');
+  return ['MY 8 APPROVED PIECES (reviewed by a Black Men in AI facilitator):',
+    '1. My strongest build: ' + (b.title || '') + '. ' + (b.problem || '') + (b.link ? ' Link: ' + b.link : ''),
+    '2. A workflow I automated. Before: ' + (w.before || '') + ' Now: ' + (w.after || ''),
+    '3. A judgment call: ' + (j.wrong || '') + ' How I caught it: ' + (j.caught || ''),
+    '4. My five rules for AI. I never paste: ' + (r.r1 || '') + '. I always check: ' + (r.r2 || '') + '. I always disclose: ' + (r.r3 || '') + '. I stop and ask a human when: ' + (r.r4 || '') + '. When AI gets it wrong: ' + (r.r5 || '') + '.',
+    '5. What I built, and what I learned:\n' + builds,
+    '6. My AI elevator pitch: ' + (p.pitch || ''),
+    '7. Why it counts: BMAI AI-Ready Professional credential. Google AI Professional Certificate: ' + (c.google ? c.google + ' courses finished' : 'in progress') + '.',
+    '8. My cast: All-Rounder: ' + (ca.t1 || '') + ' (' + (ca.w1 || '') + '). Editor: ' + (ca.t2 || '') + ' (' + (ca.w2 || '') + '). Researcher: ' + (ca.t3 || '') + ' (' + (ca.w3 || '') + '). Office Assistant: ' + (ca.t4 || '') + ' (' + (ca.w4 || '') + ').'].join('\n');
+}
+function mkPromptParts() {
+  var k = MK.mk, role = k.c.role.trim(), ind = k.c.ind.trim(), lead = (MK.leads.filter(function (x) { return x.v === k.r.lead; })[0] || MK.leads[0]).n;
+  var ctx = { hm: 'I am applying for ' + (role || 'new') + ' roles' + (ind ? ' in ' + ind : '') + '.', boss: 'I am preparing to talk with my current boss about growing into ' + (role || 'a bigger role') + (ind ? ' in ' + ind : '') + '.', client: 'I am reaching out to clients who need help with ' + (role || 'projects like mine') + (ind ? ' in ' + ind : '') + '.', school: 'I am applying to a school or program' + (role ? ' to prepare for ' + role + ' work' : '') + (ind ? ' in ' + ind : '') + '.' }[k.c.reader];
+  var who = { hm: 'a hiring manager who reads 50 applications a week', boss: 'my manager, who knows my daily work but not everything I built', client: 'a small business owner deciding who to trust with a project', school: 'an admissions reviewer for a training or degree program' }[k.c.reader];
+  var what = { about: 'Write a LinkedIn About section', cover: 'Write a cover letter', story: 'Write a 60-second interview story (situation, action, result)' }[k.out];
+  var end = { interview: 'inviting an interview', project: 'inviting a conversation about a project', linkedin: 'inviting the reader to connect with me on LinkedIn' }[k.a.ask];
+  var str = k.r.str.map(function (s) { return MK_STR_LONG[s]; }), strs = str.length ? ' Show these strengths first: ' + str.join(', ') + '.' : '';
+  var fmt = { about: '3 short paragraphs, under 200 words.', cover: '4 short paragraphs, under 300 words, ready to paste into an email.', story: 'A spoken script under 150 words, with a one-line opener.' }[k.out];
+  var tone = MK_TONES.filter(function (x) { return x[0] === k.t; })[0][1] + '.';
+  return [['CONTEXT', ctx + ' Below are 8 pieces of my work, each reviewed by a facilitator.' + (k.r.head ? ' My headline: ' + k.r.head + '.' : '')], ['ROLE', 'Act as ' + who + '.'],
+    ['ASK', what + ' that leads with my ' + lead + ' and ends by ' + end + '.' + strs + ' Use only facts from my pieces. Do not invent numbers, titles or results.'], ['FORMAT', fmt], ['TONE', tone]];
+}
+function mkPrompt(full) { return mkPromptParts().map(function (x) { return x[0] + ': ' + x[1]; }).join('\n') + '\n\n' + (full ? mkPieces() : '[Your 8 approved pieces are pasted here automatically]'); }
+function mkPromptHtml() { return mkPromptParts().map(function (x) { return '<b>' + x[0] + ':</b> ' + ppEsc(x[1]); }).join('\n') + '\n<span class="mkdim">[Your 8 approved pieces are pasted here automatically]</span>'; }
 function outView() {
   var P = document.getElementById('panel');
   var deck = location.origin + location.pathname.replace(/packet\.html$/, '') + 'deck.html?s=' + (ME.share || '');
