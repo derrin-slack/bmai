@@ -315,3 +315,16 @@ label.chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:60
 .mkchip{position:relative}
 .mkw>*{min-width:0}.mksteps li{flex:none}
 .tb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.mksteps{position:relative}
+.mkfiles .mkfh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mkfgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.mkfile{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #e3ded5;border-radius:10px;padding:10px 12px;font-size:14px;background:#fff;min-width:0}
+.mkfile>span{min-width:0}.mkfile b{display:block}.mkfile .muted{font-size:12px;line-height:17px}
+.mkfile .linkbtn{font-size:12px}
+.mkmini{height:40px;padding:0 14px;font-size:14px;white-space:nowrap;flex:none;text-decoration:none;display:inline-flex;align-items:center}
+.mkpost{border:1px solid #e3ded5;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:20px;background:#fff}
+.mkpost .btn{margin-top:8px}
+.mkbonus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px;align-items:start;margin-top:18px}
+.mkbonus .mkprompt{margin-top:0}
+@media (max-width:900px){.mkbonus{grid-template-columns:1fr}}
+@media (max-width:560px){.mkfgrid{grid-template-columns:1fr}}
+.mkdeckl{margin-top:8px;font-size:13px}.mkdeckl .linkbtn{font-size:13px}

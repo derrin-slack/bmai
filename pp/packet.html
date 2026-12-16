@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My BMAI Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=7">
+<link rel="stylesheet" href="pp.css?v=8">
 <script src="pp-common.js?v=4"></script>
 </head>
 <body>
@@ -786,14 +786,16 @@ function mkScreen() {
       '<div class="muted" style="margin-top:8px">Theme: ' + theme + ', ' + mkAcc()[2].toLowerCase() + ' accent, ' + (MK.photo ? 'your photo' : 'initials') + '. Page 2 holds the rest of your pieces.</div></div>' +
       '<div class="mkopts"><section class="mkopt one"><div class="eyebrow" style="color:#0f6b58">Option 1 | Official</div><h2>Build my official packet</h2><p>Ready in about 30 seconds: Proof Packet PDF, portfolio PDF, a slide deck with a share link, and 3 social posts. Carries the <b>Reviewed by a BMAI facilitator</b> seal because every word was approved.</p>' +
       '<div class="row" style="margin-top:12px"><button class="btn gold" id="mkbuild">' + (built && built.by === 'man' ? 'Rebuild my packet' : 'Build my packet') + '</button><span class="muted">Change any choice and rebuild anytime.</span></div><div id="mkbmsg"></div></section>' +
-      '<section class="mkopt two"><div class="eyebrow">Option 2 | Bonus</div><h2>Make it your own with your AI tool</h2><p>Copy this CRAFT prompt into your All-Rounder (ChatGPT, Claude, Copilot or Gemini) for a cover letter, a LinkedIn About section or an interview story.</p>' +
-      '<div class="chips" style="margin-top:10px">' + MK_OUTS.map(function (x) { return mkChip('out', x[0], x[1], k.out === x[0]); }).join('') + '</div>' +
-      '<pre class="mkprompt" id="mkprompt">' + mkPromptHtml() + '</pre><div class="mkcopy"><button class="btn line" id="mkcp">Copy prompt</button><span class="mkverify"><b>Run VERIFY before you use it.</b> AI can change your facts. What it writes is your version, not the facilitator-reviewed packet.</span></div></section></div></div>' +
-      (built ? '<section class="panel" id="panel" style="margin-top:22px"></section>' : '') + mkFoot(1, null);
+      mkFilesCard() + '</div></div>' +
+      '<section class="mkopt two mkbonus"><div><div class="eyebrow">Option 2 | Bonus</div><h2>Make it your own with your AI tool</h2><p>Copy this CRAFT prompt into your All-Rounder (ChatGPT, Claude, Copilot or Gemini). It uses the same choices you just made.</p>' +
+      '<div class="mkq">What do you want to write?</div><div class="chips">' + MK_OUTS.map(function (x) { return mkChip('out', x[0], x[1], k.out === x[0]); }).join('') + '</div>' +
+      '<p class="muted" style="margin-top:12px">Best used after you build your official packet. It works from the same 8 approved pieces.</p></div>' +
+      '<div><pre class="mkprompt" id="mkprompt">' + mkPromptHtml() + '</pre><div class="mkcopy"><button class="btn line" id="mkcp">Copy prompt</button><span class="mkverify"><b>Run VERIFY before you use it.</b> AI can change your facts. What it writes is your version, not the facilitator-reviewed packet.</span></div></div></section>' +
+      mkFoot(1, null);
   }
   M.innerHTML = h;
   mkBind();
-  if (MKS === 2) { mkPreview(); if (ME.built) outView(); }
+  if (MKS === 2) mkPreview();
 }
 function mkThumb(t) {
   var a = mkAcc(), ln = function (w) { return '<i style="width:' + w + '%"></i>'; }, L = ln(90) + ln(70) + ln(84) + ln(60) + ln(78);
@@ -852,8 +854,41 @@ function mkBind() {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { mkCopyFallback(txt); done(); }); else { mkCopyFallback(txt); done(); }
     };
     $('mkbuild').onclick = mkBuild;
+    mkFilesBind();
   }
 }
+function mkFilesCard() {
+  var b = ME.built;
+  if (!b) return '<section class="mkopt mkfiles" id="mkfiles"><div class="eyebrow" style="color:#0f6b58">Your files</div><p class="muted" style="margin-top:6px">Your Proof Packet, portfolio, slide deck and 3 social posts appear here after you build.</p></section>';
+  var d = new Date(b.at), today = d.toDateString() === new Date().toDateString();
+  var when = 'Built ' + (today ? 'today, ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }));
+  var tone = ({ confident: 'Confident', warm: 'Warm', polished: 'Polished' }[b.tone] || 'Confident') + ' tone';
+  var deck = location.origin + location.pathname.replace(/packet\.html$/, '') + 'deck.html?s=' + (ME.share || '');
+  var f = b.files || [], tile = function (name, sub, btn) { return '<div class="mkfile"><span><b>' + name + '</b><span class="muted">' + sub + '</span></span>' + btn + '</div>'; };
+  return '<section class="mkopt mkfiles" id="mkfiles"><div class="mkfh"><div class="eyebrow" style="color:#0f6b58">Your files</div><span class="tag" style="background:#d8efe8;color:#0b4f41">' + when + '</span></div><div class="mkfgrid">' +
+    (f[0] ? tile('Proof Packet', 'PDF', '<button class="btn line mkmini" data-mkdl="' + f[0].id + '">Download</button>') : '') +
+    (f[1] ? tile('Portfolio', 'PDF', '<button class="btn line mkmini" data-mkdl="' + f[1].id + '">Download</button>') : '') +
+    (ME.share ? tile('Slide deck', 'Share link is on', '<a class="btn line mkmini" href="' + deck + '" target="_blank" rel="noopener">Open deck</a>')
+      : tile('Slide deck', 'Sharing is off', '<button class="btn line mkmini" id="mksh">Turn on sharing</button>')) +
+    tile('3 social posts', ppEsc(tone), '<button class="btn line mkmini" id="mkps" aria-expanded="false" aria-controls="mkposts">See posts</button>') +
+    '</div>' + (ME.share ? '<div class="mkdeckl muted">Deck link: <button class="linkbtn" id="mkcl">Copy link</button> | <button class="linkbtn" id="mkst">Stop sharing</button></div>' : '') + '<div id="mkposts" hidden>' + (b.posts || []).map(function (p, i) { return '<div class="mkpost"><div class="eyebrow" style="color:#0f6b58">' + ppEsc(p.ch) + '</div><div id="mkpo' + i + '">' + ppEsc(p.text) + '</div><button class="btn line mkmini" data-mkcopy="mkpo' + i + '">Copy post</button></div>'; }).join('') +
+    '</div><p class="muted" style="margin-top:10px">Your next credential and the review links are on the Proof Packet tab, under My finished packet.</p></section>';
+}
+function mkFilesBind() {
+  var $ = function (id) { return document.getElementById(id); };
+  var deck = location.origin + location.pathname.replace(/packet\.html$/, '') + 'deck.html?s=' + (ME.share || '');
+  [].forEach.call(document.querySelectorAll('[data-mkdl]'), function (b) {
+    b.onclick = function () { b.textContent = 'Opening...'; ppCall('file', [T, b.getAttribute('data-mkdl')]).then(function (f) { ppDownload(f); b.textContent = 'Download'; }).catch(function (e) { b.textContent = 'Download'; alertMsg(e.message); }); };
+  });
+  var cl = $('mkcl'); if (cl) cl.onclick = function () { navigator.clipboard.writeText(deck).then(function () { cl.textContent = 'Copied'; }, function () { mkCopyFallback(deck); cl.textContent = 'Copied'; }); };
+  var sh = $('mksh'); if (sh) sh.onclick = function () { sh.textContent = 'Turning on...'; ppCall('share', [T, true]).then(function (x) { ME.share = x; mkFilesRefresh(); }); };
+  var st = $('mkst'); if (st) st.onclick = function () { ppCall('share', [T, false]).then(function () { ME.share = null; mkFilesRefresh(); }); };
+  var ps = $('mkps'); if (ps) ps.onclick = function () { var box = $('mkposts'), open = box.hidden; box.hidden = !open; ps.textContent = open ? 'Hide posts' : 'See posts'; ps.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  [].forEach.call(document.querySelectorAll('[data-mkcopy]'), function (b) {
+    b.onclick = function () { var t = $(b.getAttribute('data-mkcopy')).textContent; var ok = function () { b.textContent = 'Copied'; }; navigator.clipboard.writeText(t).then(ok, function () { mkCopyFallback(t); ok(); }); };
+  });
+}
+function mkFilesRefresh() { var c = document.getElementById('mkfiles'); if (!c) return; c.outerHTML = mkFilesCard(); mkFilesBind(); }
 function mkCopyFallback(t) { var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); }
 function mkPhoto(v) {
   var pm = document.getElementById('mkpm'); pm.innerHTML = '<span class="spin"></span> ' + (v ? 'Saving your photo...' : 'Removing...');
@@ -913,7 +948,7 @@ function mkBuild() {
   ppCall('mkSave', [T, MK.mk]).then(function () { return ppCall('mkBuild', [T]); }).then(function () { return ppCall('me', [T]); }).then(function (m) {
     ME = m; MKBUSY = false; mkScreen();
     var x = document.getElementById('mkbmsg'); if (x) x.innerHTML = '<div class="ok">Your packet is built. Download it below.</div>';
-    var p = document.getElementById('panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var p = document.getElementById('mkfiles'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }).catch(function (e) { MKBUSY = false; b.disabled = false; b.textContent = 'Build my packet'; msg.innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
 }
 /* ---------- the bonus CRAFT prompt ---------- */
