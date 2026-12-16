@@ -328,3 +328,4 @@ label.chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:60
 @media (max-width:900px){.mkbonus{grid-template-columns:1fr}}
 @media (max-width:560px){.mkfgrid{grid-template-columns:1fr}}
 .mkdeckl{margin-top:8px;font-size:13px}.mkdeckl .linkbtn{font-size:13px}
+.mknext{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start;margin-top:18px}@media (max-width:900px){.mknext{grid-template-columns:1fr}}

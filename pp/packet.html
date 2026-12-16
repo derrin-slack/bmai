@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My BMAI Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="pp.css?v=8">
-<script src="pp-common.js?v=4"></script>
+<link rel="stylesheet" href="pp.css?v=9">
+<script src="pp-common.js?v=6"></script>
 </head>
 <body>
 <header class="hdr"><div class="in">
@@ -791,7 +791,7 @@ function mkScreen() {
       '<div class="mkq">What do you want to write?</div><div class="chips">' + MK_OUTS.map(function (x) { return mkChip('out', x[0], x[1], k.out === x[0]); }).join('') + '</div>' +
       '<p class="muted" style="margin-top:12px">Best used after you build your official packet. It works from the same 8 approved pieces.</p></div>' +
       '<div><pre class="mkprompt" id="mkprompt">' + mkPromptHtml() + '</pre><div class="mkcopy"><button class="btn line" id="mkcp">Copy prompt</button><span class="mkverify"><b>Run VERIFY before you use it.</b> AI can change your facts. What it writes is your version, not the facilitator-reviewed packet.</span></div></div></section>' +
-      mkFoot(1, null);
+      mkNextCard() + mkFoot(1, null);
   }
   M.innerHTML = h;
   mkBind();
@@ -872,7 +872,13 @@ function mkFilesCard() {
       : tile('Slide deck', 'Sharing is off', '<button class="btn line mkmini" id="mksh">Turn on sharing</button>')) +
     tile('3 social posts', ppEsc(tone), '<button class="btn line mkmini" id="mkps" aria-expanded="false" aria-controls="mkposts">See posts</button>') +
     '</div>' + (ME.share ? '<div class="mkdeckl muted">Deck link: <button class="linkbtn" id="mkcl">Copy link</button> | <button class="linkbtn" id="mkst">Stop sharing</button></div>' : '') + '<div id="mkposts" hidden>' + (b.posts || []).map(function (p, i) { return '<div class="mkpost"><div class="eyebrow" style="color:#0f6b58">' + ppEsc(p.ch) + '</div><div id="mkpo' + i + '">' + ppEsc(p.text) + '</div><button class="btn line mkmini" data-mkcopy="mkpo' + i + '">Copy post</button></div>'; }).join('') +
-    '</div><p class="muted" style="margin-top:10px">Your next credential and the review links are on the Proof Packet tab, under My finished packet.</p></section>';
+    '</div></section>';
+}
+function mkNextCard() {
+  if (!ME.built) return '';
+  return '<section class="mkopt mknext"><div><div class="eyebrow" style="color:#0f6b58">What comes next</div><h2>Your badge and your next credential</h2><p>Your AI-Ready Professional badge and certificate come by email after graduation.</p>' +
+    '<div class="mkq">Your next credential</div><div class="row" style="gap:8px"><a class="btn line mkmini" href="https://aws.amazon.com/certification/certified-ai-practitioner/" target="_blank" rel="noopener">AWS AI Practitioner</a><a class="btn line mkmini" href="https://www.comptia.org/certifications/data" target="_blank" rel="noopener">CompTIA Data+</a></div></div>' +
+    '<div><div class="eyebrow">Say thanks</div><h2>Leave a short review</h2><p>A short Google review helps the next cohort find this program.</p><div class="row" style="margin-top:12px"><a class="btn line mkmini" href="https://g.page/r/CZF-bNNrCjjGEBM/review" target="_blank" rel="noopener">Review Know More</a></div><p class="muted" style="margin-top:8px">The Mumineen CDC review link is coming soon.</p></div></section>';
 }
 function mkFilesBind() {
   var $ = function (id) { return document.getElementById(id); };
@@ -962,7 +968,7 @@ function mkPieces() {
     '4. My five rules for AI. I never paste: ' + (r.r1 || '') + '. I always check: ' + (r.r2 || '') + '. I always disclose: ' + (r.r3 || '') + '. I stop and ask a human when: ' + (r.r4 || '') + '. When AI gets it wrong: ' + (r.r5 || '') + '.',
     '5. What I built, and what I learned:\n' + builds,
     '6. My AI elevator pitch: ' + (p.pitch || ''),
-    '7. Why it counts: BMAI AI-Ready Professional credential. Google AI Professional Certificate: ' + (c.google ? c.google + ' courses finished' : 'in progress') + '.',
+    '7. Why it counts: BMAI AI-Ready Professional credential. Google AI Professional Certificate: ' + ppGoogleLine(c.google) + '.',
     '8. My cast: All-Rounder: ' + (ca.t1 || '') + ' (' + (ca.w1 || '') + '). Editor: ' + (ca.t2 || '') + ' (' + (ca.w2 || '') + '). Researcher: ' + (ca.t3 || '') + ' (' + (ca.w3 || '') + '). Office Assistant: ' + (ca.t4 || '') + ' (' + (ca.w4 || '') + ').'].join('\n');
 }
 function mkPromptParts() {
@@ -979,23 +985,6 @@ function mkPromptParts() {
 }
 function mkPrompt(full) { return mkPromptParts().map(function (x) { return x[0] + ': ' + x[1]; }).join('\n') + '\n\n' + (full ? mkPieces() : '[Your 8 approved pieces are pasted here automatically]'); }
 function mkPromptHtml() { return mkPromptParts().map(function (x) { return '<b>' + x[0] + ':</b> ' + ppEsc(x[1]); }).join('\n') + '\n<span class="mkdim">[Your 8 approved pieces are pasted here automatically]</span>'; }
-function outView() {
-  var P = document.getElementById('panel');
-  var deck = location.origin + location.pathname.replace(/packet\.html$/, '') + 'deck.html?s=' + (ME.share || '');
-  var h = '<div class="eyebrow">All 8 pieces approved</div><h1>Your packet is ready</h1><p class="sub">Your AI-Ready Professional badge and certificate come by email after graduation.</p>' +
-    '<div class="sec"><h2 style="font-size:18px">Download</h2><div class="files">' + ME.built.files.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span><button data-open="' + f.id + '">Open</button></div>'; }).join('') + '</div></div>' +
-    '<div class="sec"><h2 style="font-size:18px">Your slide deck</h2><p class="sub">Present it in an interview, or send the link.</p>' +
-    (ME.share ? '<div class="row" style="margin-top:10px"><a class="btn gold" style="display:inline-flex;align-items:center;text-decoration:none" href="' + deck + '" target="_blank" rel="noopener">Open Deck</a><button class="btn line" id="cp">Copy Link</button><button class="btn ox" id="st">Stop Sharing</button></div>' :
-      '<div class="row" style="margin-top:10px"><button class="btn gold" id="sh">Turn On Sharing</button></div>') + '</div>' +
-    '<div class="sec"><h2 style="font-size:18px">Post it</h2>' + ME.built.posts.map(function (p, i) { return '<div style="margin-top:10px"><b>' + p.ch + '</b><div class="post" id="po' + i + '">' + ppEsc(p.text) + '</div><button class="btn line" style="height:40px;margin-top:6px" data-copy="po' + i + '">Copy Text</button></div>'; }).join('') + '</div>' +
-    '<div class="sec"><h2 style="font-size:18px">Your next credential</h2><div class="row" style="margin-top:8px"><a href="https://aws.amazon.com/certification/certified-ai-practitioner/" target="_blank" rel="noopener">AWS Certified AI Practitioner</a><a href="https://www.comptia.org/certifications/data" target="_blank" rel="noopener">CompTIA Data+</a></div></div>' +
-    '<div class="sec"><h2 style="font-size:18px">Say thanks with a review</h2><p class="sub">A short Google review helps the next cohort find this program.</p><div class="row" style="margin-top:10px"><a class="btn line" style="display:inline-flex;align-items:center;text-decoration:none" href="https://g.page/r/CZF-bNNrCjjGEBM/review" target="_blank" rel="noopener">Review Know More</a></div><p class="muted" style="margin-top:8px">The Mumineen CDC review link is coming soon.</p></div>';
-  P.innerHTML = h; bindFiles();
-  var cp = document.getElementById('cp'); if (cp) cp.onclick = function () { navigator.clipboard.writeText(deck); cp.textContent = 'Copied'; };
-  var sh = document.getElementById('sh'); if (sh) sh.onclick = function () { ppCall('share', [T, true]).then(function (s) { ME.share = s; myView(); }); };
-  var st = document.getElementById('st'); if (st) st.onclick = function () { ppCall('share', [T, false]).then(function () { ME.share = null; myView(); }); };
-  [].forEach.call(document.querySelectorAll('[data-copy]'), function (b) { b.onclick = function () { navigator.clipboard.writeText(document.getElementById(b.getAttribute('data-copy')).textContent); b.textContent = 'Copied'; }; });
-}
 
 /* ================= Labs 2.3 and 2.4 ================= */
 var CHARS = [['The All-Rounder', 'ChatGPT', '#0f6b58', 'you need a first draft or a general answer, fast.', 'good at everything, best at nothing. Check the details.', 'https://chatgpt.com'],

@@ -58,3 +58,5 @@ function ppDownload(f) {
   if (!/^image\/|pdf$/.test(f.mime)) a.download = f.name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
 }
+/* Google certificate progress for packets, decks and prompts: 0 or blank reads as in progress. */
+function ppGoogleLine(v) { var n = parseInt(v, 10); return n >= 8 ? 'all 8 courses finished' : n > 0 ? n + ' of 8 courses finished' : 'in progress'; }
