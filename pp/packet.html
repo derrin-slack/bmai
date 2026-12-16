@@ -467,7 +467,7 @@ function scRender() {
   var h;
   if (SC.released) h = scResults();
   else if (!SC.open) {
-    h = '<section class="box lockcard"><div class="ic">' + ICON.lock.replace(/14/g, '28') + '</div><div class="eyebrow" style="margin-top:14px">Session 4.3 | Online</div><h1 style="font-size:30px;margin-top:4px">Your self-check opens Friday, Dec 18</h1><p class="sub" style="max-width:620px;margin:8px auto 0">Six skills an employer can count on from day one. You will rate yourself 1 to 4 on each, then point to the Proof Packet piece that proves it. Get your pieces approved this week so your proof is ready.</p>' +
+    h = '<section class="box lockcard"><div class="ic">' + ICON.lock.replace(/14/g, '28') + '</div><div class="eyebrow" style="margin-top:14px">Session 4.3 | Online</div><h1 style="font-size:30px;margin-top:4px">Your self-check opens soon</h1><p class="sub" style="max-width:620px;margin:8px auto 0">Six skills an employer can count on from day one. You will rate yourself 1 to 4 on each, then point to the Proof Packet piece that proves it. Get your pieces approved this week so your proof is ready.</p>' +
       '<div style="text-align:left;max-width:640px;margin:20px auto 0;display:flex;flex-direction:column;gap:8px">' + COMPS.map(function (c) { return '<div class="card" style="cursor:default"><span class="dot" style="background:#0f6b58;color:#fff">' + c[0] + '</span><span class="nm">' + c[1] + '</span></div>'; }).join('') + '</div>' +
       '<div class="row" style="justify-content:center;margin-top:20px"><button class="btn gold" data-go="pp">Work on my Proof Packet</button></div></section>';
   } else {
