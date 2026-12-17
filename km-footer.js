@@ -1,4 +1,4 @@
-/* Proof Point footer: every BMAI Hub page shows that the platform is a Know More product.
+/* knowmark footer: every BMAI Hub page shows that the platform is a Know More product.
    Navy lockup on light pages, cream lockup on dark pages. */
 (function () {
   function dark() {
@@ -16,11 +16,11 @@
     f.innerHTML =
       '<style>#kmfoot{margin:40px auto 0;padding:22px 20px 30px;border-top:1px solid ' + (dk ? 'rgba(245,237,224,.14)' : 'rgba(20,17,15,.12)') + ';display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;font-family:"Public Sans",Arial,sans-serif;color:' + (dk ? '#a39d93' : '#545455') + ';font-size:12.5px;line-height:19px;background:transparent}' +
       '#kmfoot .kmcap{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:' + (dk ? '#9a9387' : '#7a746b') + '}' +
-      '#kmfoot img{height:40px;width:auto;max-width:86vw;display:block}#kmfoot a{color:inherit}' +
+      '#kmfoot img{height:36px;width:auto;max-width:86vw;display:block}#kmfoot a{color:inherit}' +
       '@media print{#kmfoot{margin-top:16px;padding:10px 0 0}}</style>' +
       '<span class="kmcap">Built and powered by</span>' +
-      '<a href="https://www.knowmoretraining.com" target="_blank" rel="noopener" aria-label="Proof Point by Know More"><img src="/proof-point-lockup' + (dk ? '-light' : '') + '.png?v=1" alt="Proof Point by Know More"></a>' +
-      '<div>&copy; ' + y + ' Know More LLC. All rights reserved. The Proof Point platform and its tools are the property of Know More LLC.<br>Black Men in AI&trade; is a program of Mumineen Community Development Corporation.</div>';
+      '<a href="https://www.knowmoretraining.com" target="_blank" rel="noopener" aria-label="knowmark by Know More"><img src="/knowmark-lockup' + (dk ? '-light' : '') + '.png?v=1" alt="knowmark by Know More"></a>' +
+      '<div>&copy; ' + y + ' Know More LLC. All rights reserved. The knowmark platform and its tools are the property of Know More LLC.<br>Black Men in AI&trade; is a program of Mumineen Community Development Corporation.</div>';
     document.body.appendChild(f);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
