@@ -41,7 +41,7 @@ body { margin: 0; background: #e9e5de; font-family: 'Public Sans', Calibri, sans
   if (!K) { sub.textContent = 'Open the Facilitator Hub and sign in with your personal key first, then come back here.'; return; }
   go.onclick = function () { window.print(); };
   ppCall('aCompPrint', [K, one]).then(function (r) {
-    if (!r.men.length) { sub.textContent = 'No one qualifies yet. The Certificate of Completion goes to men with at least 3 of 4 days who have not earned the BMAI credential.'; out.innerHTML = '<div class="msg">Nothing to print yet.</div>'; return; }
+    if (!r.men.length) { sub.textContent = 'No one qualifies yet. The Certificate of Completion goes to men with at least 3 of 4 days who have not earned the BMAI credential.'; out.innerHTML = '<div class="msg">Nothing to print yet. Here is a preview with a sample name.</div><div class="sheet">' + certHTML('comp', { name: 'Sample Participant', date: r.date, id: 'BMAI-TB-C0000', sigs: r.sigs, logo: 'bmai-wordmark-white-tm.png' }) + '</div>'; return; }
     var notes = [];
     if (!r.dayFour) notes.push('Day 4 attendance is not entered yet, so this list may change. Print after you take attendance on Sunday.');
     if (r.missing.length) notes.push('No signature yet from ' + r.missing.join(' and ') + '. Their line prints blank.');
