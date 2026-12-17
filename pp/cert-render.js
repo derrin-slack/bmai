@@ -3,7 +3,7 @@
    o = { name, date, id, sigs: [{ name, title, img }], blank, logo, badge }. blank leaves name, date and ID empty for Certifier. */
 function certEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 /* Partner logos, left to right as on Julius's mockup. base: folder or data URIs keyed by name. */
-var CERT_LOGOS = [{ k: 'mcdc', alt: 'Mumineen Community Development Corporation', h: 46 }, { k: 'knowmore', alt: 'Know More', h: 54 }, { k: 'iaaqli', alt: 'IAAQLI', h: 38 }, { k: 'indyfdn', alt: 'The Indianapolis Foundation', h: 58 }];
+var CERT_LOGOS = [{ k: 'mcdc', alt: 'Mumineen Community Development Corporation', h: 46 }, { k: 'knowmore', alt: 'Know More', h: 40 }, { k: 'iaaqli', alt: 'IAAQLI', h: 38 }, { k: 'indyfdn', alt: 'The Indianapolis Foundation', h: 58 }];
 function certLogos(src) {
   if (!src) return '';
   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;padding-top:18px;border-top:1px solid #d9d3c9">' + CERT_LOGOS.map(function (l) {
