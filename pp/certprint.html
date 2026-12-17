@@ -36,7 +36,7 @@ body { margin: 0; background: #e9e5de; font-family: 'Public Sans', Calibri, sans
 <div class="bar"><div><h1>Certificates of Completion</h1><p id="sub">Loading...</p></div><button class="go" id="go" disabled>Print or Save PDF</button></div>
 <div class="sheets" id="sheets"></div>
 <script src="pp-common.js?v=comp1"></script>
-<script src="cert-render.js?v=comp2"></script>
+<script src="cert-render.js?v=comp3"></script>
 <script>
 (function () {
   var K = ppStore('ppK'), q = new URLSearchParams(location.search), one = q.get('id') || '';
@@ -44,13 +44,13 @@ body { margin: 0; background: #e9e5de; font-family: 'Public Sans', Calibri, sans
   if (!K) { sub.textContent = 'Open the Facilitator Hub and sign in with your personal key first, then come back here.'; return; }
   go.onclick = function () { window.print(); };
   ppCall('aCompPrint', [K, one]).then(function (r) {
-    if (!r.men.length) { sub.textContent = 'No one qualifies yet. The Certificate of Completion goes to men with at least 3 of 4 days who have not earned the BMAI credential.'; out.innerHTML = '<div class="msg">Nothing to print yet. Here is a preview with a sample name.</div><div class="sheet">' + certHTML('comp', { name: 'Sample Participant', date: r.date, id: 'BMAI-TB-C0000', sigs: r.sigs, logo: 'bmai-wordmark-white-tm.png' }) + '</div>'; return; }
+    if (!r.men.length) { sub.textContent = 'No one qualifies yet. The Certificate of Completion goes to men with at least 3 of 4 days who have not earned the BMAI credential.'; out.innerHTML = '<div class="msg">Nothing to print yet. Here is a preview with a sample name.</div><div class="sheet">' + certHTML('comp', { name: 'Sample Participant', date: r.date, id: 'BMAI-TB-C0000', sigs: r.sigs, logo: 'bmai-wordmark-white-tm.png', logos: 'logos/' }) + '</div>'; return; }
     var notes = [];
     if (!r.dayFour) notes.push('Day 4 attendance is not entered yet, so this list may change. Print after you take attendance on Sunday.');
     if (r.missing.length) notes.push('No signature yet from ' + r.missing.join(' and ') + '. Their line prints blank.');
     sub.innerHTML = r.men.length + (r.men.length === 1 ? ' certificate' : ' certificates') + ', one per page. In the print window choose Landscape, Margins: None, and turn on Background graphics.' + (notes.length ? ' <br><span class="warn">' + notes.map(ppEsc).join(' ') + '</span>' : '');
     out.innerHTML = r.men.map(function (m) {
-      return '<div class="sheet">' + certHTML('comp', { name: m.name, date: r.date, id: m.certId, sigs: r.sigs, logo: 'bmai-wordmark-white-tm.png' }) + '</div>';
+      return '<div class="sheet">' + certHTML('comp', { name: m.name, date: r.date, id: m.certId, sigs: r.sigs, logo: 'bmai-wordmark-white-tm.png', logos: 'logos/' }) + '</div>';
     }).join('');
     document.title = 'BMAI Certificates of Completion ' + r.date;
     var fit = function () { [].forEach.call(document.querySelectorAll('.cert > div:last-child > div:nth-child(4)'), function (n) { var s = 54; while (n.scrollWidth > n.clientWidth + 1 && s > 34) { s -= 2; n.style.fontSize = s + 'px'; } }); };
