@@ -17,7 +17,7 @@ function certHTML(kind, o) {
   var body = comp
     ? '<div style="font-size:16px;line-height:25px;color:#3a3530;margin-top:18px;max-width:490px">completed the Black Men in AI</div>' +
       '<div style="font-family:Archivo,\'Arial Narrow\',Arial,sans-serif;font-size:36px;line-height:1.1;font-weight:700;margin-top:8px">Career Advance Intensive</div>' +
-      '<div style="font-size:14px;line-height:22px;color:#545455;margin-top:14px;max-width:490px">Four days of hands-on training in CRAFT, VERIFY and ETHICS: prompting AI with intention, checking what it gives back, and using it responsibly at work.</div>'
+      '<div style="font-size:14px;line-height:22px;color:#545455;margin-top:14px;max-width:530px">Four days of hands-on training in CRAFT, VERIFY and ETHICS: prompting AI with intention, checking what it gives back, and using it responsibly at work.</div>'
     : '<div style="font-size:16px;line-height:25px;color:#3a3530;margin-top:18px;width:490px;height:60px">completed the Black Men in AI Career Advance intensive and earned the credential</div>' +
       '<div style="font-family:Archivo,\'Arial Narrow\',Arial,sans-serif;font-size:36px;line-height:1.1;font-weight:700;margin-top:12px">AI-Ready Professional</div>' +
       '<div style="font-size:14px;line-height:22px;color:#545455;margin-top:14px;width:490px;height:48px">Four days of hands-on training in CRAFT, VERIFY and ETHICS, with a Proof Packet of real work reviewed by a live facilitator.</div>';
