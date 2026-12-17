@@ -278,10 +278,14 @@ function scList() {
   ppCall('aScList', [K]).then(function (l) { SCL = l; scNav(); }).catch(function (e) { app.querySelector('.panel').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
 }
 function scNav() {
-  var nav = '<nav class="list"><h2 style="font-size:18px">Scorecards</h2><div class="muted">Self-checks are open. Score each man against the proof he named.</div>' + SCL.map(function (m) {
-    var t = m.released ? ['Released', '#d8efe8', '#0b4f41'] : m.mine ? ['You scored', '#e7f4f0', '#0f6b58'] : m.self ? ['Ready to score', '#fff3cc', '#5c4300'] : ['No self-check yet', '#eeeae3', '#545455'];
+  var clr = SCL.filter(function (m) { return m.cleared; });
+  var card = function (m) {
+    var t = m.cleared ? ['Cleared', '#f6dcdc', '#4a2023'] : m.released ? ['Released', '#d8efe8', '#0b4f41'] : m.mine ? ['You scored', '#e7f4f0', '#0f6b58'] : m.self ? ['Ready to score', '#fff3cc', '#5c4300'] : ['No self-check yet', '#eeeae3', '#545455'];
     return '<button class="card' + (SCS === m.id ? ' on' : '') + '" data-sc="' + m.id + '"><span class="nm">' + ppEsc(m.name) + '<span class="muted" style="display:block;font-weight:400">' + m.scorers + ' scorer' + (m.scorers === 1 ? '' : 's') + '</span></span><span class="tag" style="background:' + t[1] + ';color:' + t[2] + '">' + t[0] + '</span></button>';
-  }).join('') + '</nav>';
+  };
+  var nav = '<nav class="list"><h2 style="font-size:18px">Scorecards</h2><div class="muted">Self-checks are open. Score each man against the proof he named. If a man will not do his self-check, open him and clear his scorecard.</div>' +
+    SCL.filter(function (m) { return !m.cleared; }).map(card).join('') +
+    (clr.length ? '<div class="eyebrow" style="color:#545455;margin:16px 0 4px">Cleared, no self-check (' + clr.length + ')</div>' + clr.map(card).join('') : '') + '</nav>';
   app.innerHTML = rtabs() + '<main>' + nav + '<section class="panel" id="panel"><p class="muted">Pick a participant.</p></section></main>'; bindRtabs();
   [].forEach.call(app.querySelectorAll('[data-sc]'), function (b) { b.onclick = function () { SCS = b.getAttribute('data-sc'); [].forEach.call(app.querySelectorAll('[data-sc]'), function (x) { x.classList.toggle('on', x === b); }); scOpen(); }; });
   if (SCS) scOpen();
@@ -300,7 +304,15 @@ function scCard() {
     '<div class="row"><div class="card" style="cursor:default;flex-direction:column;width:auto;gap:2px;padding:12px 18px"><span class="eyebrow" style="color:#545455">Overall average</span><span style="font-family:Archivo,Arial,sans-serif;font-size:30px;font-weight:800;color:#0f6b58">' + (R.overall != null ? R.overall.toFixed(1) : '-') + '</span><span class="muted">competencies 1 to 4 and 6</span></div>' +
     '<div class="card" style="cursor:default;flex-direction:column;width:auto;gap:2px;padding:12px 18px"><span class="eyebrow" style="color:#545455">ETHICS gate</span><span style="font-family:Archivo,Arial,sans-serif;font-size:22px;font-weight:800;color:' + (R.ethics === 'notyet' ? '#4a2023' : '#0f6b58') + '">' + (R.ethics === 'passed' ? 'Passed' : R.ethics === 'notyet' ? 'Not yet' : 'Pending') + '</span></div></div></div>';
   if (!me.personal) h += '<div class="err">You are signed in with the shared key. Sign out and use your personal key to score.</div>';
-  if (!m.self || !m.self.submitted) h += '<div class="notice" style="margin-top:12px">He has not submitted his self-check yet' + (m.self ? ' (a draft is saved)' : '') + '. You can still score against his Proof Packet.</div>';
+  if (m.cleared) {
+    h += '<div class="notice" style="margin-top:12px"><b>Scorecard cleared</b> on ' + new Date(m.cleared.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + (m.cleared.by ? ' by ' + ppEsc(m.cleared.by) : '') + '. He did not do his self-check, so he is off the scoring list and out of the scores-to-do count. If he submits his self-check later, he comes back on his own.</div>' +
+      '<div class="row" style="margin-top:12px;gap:10px"><button type="button" class="btn line" id="scrst"' + (me.personal ? '' : ' disabled') + '>Restore Scorecard</button><span id="scmsg" class="muted"></span></div>';
+    document.getElementById('panel').innerHTML = h;
+    document.getElementById('scrst').onclick = function () { var g = document.getElementById('scmsg'); g.innerHTML = '<span class="spin"></span> Restoring...'; ppCall('aScClear', [K, SCS, false]).then(function () { scList(); }).catch(function (e) { g.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; }); };
+    return;
+  }
+  if (!m.self || !m.self.submitted) h += '<div class="notice" style="margin-top:12px">He has not submitted his self-check yet' + (m.self ? ' (a draft is saved)' : '') + '. You can still score against his Proof Packet.' +
+    (me.personal && !m.released ? '<div class="row" id="sccw" style="margin-top:10px;gap:10px;align-items:center"><button type="button" class="btn line" id="scclr" style="height:36px;padding:0 14px">Clear Scorecard</button><span class="muted">For a man who will not do his self-check (attendance, commitment).</span></div>' : '') + '</div>';
   h += '<div style="overflow-x:auto;margin-top:14px"><table class="sct" style="width:100%;border-collapse:collapse"><thead><tr><th>Competency and proof</th><th>His self-rating</th><th>' + ppEsc(me.first) + ' (you)</th><th>Others</th><th>Average</th><th>Team vs. self</th></tr></thead><tbody>' +
     COMPS.map(function (c) {
       var n = c[0], pk = n === 5 ? 'rules' : self.proof[n], proof = pk ? PNAME[pk] + (m.status[pk] === 'approved' ? ' (approved)' : ' (' + (m.status[pk] || 'todo') + ')') : 'Not picked yet';
@@ -334,6 +346,13 @@ function scCard() {
     return o;
   };
   var msg = document.getElementById('scmsg');
+  var cb = document.getElementById('scclr');
+  if (cb) cb.onclick = function () {
+    var w = document.getElementById('sccw');
+    w.innerHTML = '<span><b>Clear ' + ppEsc(m.first) + '\'s scorecard?</b> He comes off the scoring list. Nothing is deleted, and you can restore him anytime.</span><button type="button" class="btn ox" id="scyes" style="height:36px;padding:0 14px">Yes, Clear</button><button type="button" class="btn line" id="scno" style="height:36px;padding:0 14px">Cancel</button>';
+    document.getElementById('scno').onclick = function () { scCard(); };
+    document.getElementById('scyes').onclick = function () { w.innerHTML = '<span class="spin"></span> Clearing...'; ppCall('aScClear', [K, SCS, true]).then(function () { scList(); }).catch(function (e) { w.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; }); };
+  };
   document.getElementById('scsv').onclick = function () { msg.innerHTML = '<span class="spin"></span> Saving...'; ppCall('aScSave', [K, SCS, collect(), document.getElementById('scn').value]).then(function () { scOpen(); ppCall('aScList', [K]).then(function (l) { SCL = l; }); }).catch(function (e) { msg.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; }); };
   document.getElementById('screl').onclick = function () {
     var on = this.getAttribute('data-on') === '1'; msg.innerHTML = '<span class="spin"></span> ' + (on ? 'Releasing...' : 'Hiding...');
