@@ -44,6 +44,22 @@ function evDbBind(r) {
   [].forEach.call(app.querySelectorAll('[data-qrcopy]'), function (b) {
     b.onclick = function () { var q = ev.qr[+b.getAttribute('data-qrcopy')]; var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy link'; }, 1600); }; try { navigator.clipboard.writeText(q.link).then(done, function () { prompt('Copy this link', q.link); }); } catch (e) { prompt('Copy this link', q.link); } };
   });
+  [].forEach.call(app.querySelectorAll('[data-icomp]'), function (b) {
+    b.onclick = function () {
+      var x = r.rows.filter(function (y) { return y.id === b.getAttribute('data-icomp'); })[0]; if (!x) return;
+      var m = evModal('<div class="evhead"><div class="k">Certificate of Completion | Certifier</div><h2>Issue ' + ppEsc(x.full) + '\'s Certificate of Completion?</h2><button class="x" data-close="1" aria-label="Close">&times;</button></div><div style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:12px">' +
+        '<p style="margin:0">He attended ' + x.att + ' of 4 days but has not met every requirement for the BMAI credential yet. He can still earn the credential later; this does not close that door.</p><p style="margin:0">Certifier creates the Certificate of Completion in the name <b>' + ppEsc(x.full) + '</b>, issues it today and emails it to him. This cannot be undone from the hub.</p>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="dbgo" id="evgo" style="border-color:#14110f">Issue Completion</button><button class="evb" data-close="1">Cancel</button><span id="evmsg" class="muted"></span></div></div>');
+      document.getElementById('evgo').onclick = function () {
+        var g = document.getElementById('evgo'), msg = document.getElementById('evmsg'); g.disabled = true; msg.textContent = 'Issuing through Certifier...';
+        ppCall('aIssueComp', [K, x.id]).then(function (res) {
+          x.comp = { ok: true, at: res.issued.at, url: res.issued.url };
+          m.el.querySelector('.evdlg').innerHTML = '<div class="evhead"><div class="k">Issued</div><h2>' + ppEsc(res.name) + ' has his Certificate of Completion</h2><button class="x" data-close="1" aria-label="Close">&times;</button></div><div style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:12px"><p style="margin:0">Certifier emailed it to him just now.' + (res.issued.url ? ' <a href="' + ppEsc(res.issued.url) + '" target="_blank" rel="noopener">See it</a>' : '') + '</p><div><button class="evb" data-close="1">Done</button></div></div>';
+          [].forEach.call(m.el.querySelectorAll('[data-close]'), function (c) { c.onclick = function () { m.close(); dbRender(); }; });
+        }).catch(function (e) { g.disabled = false; msg.innerHTML = '<span style="color:#9c2b2b;font-weight:600">' + ppEsc(e.message) + '</span>'; });
+      };
+    };
+  });
   [].forEach.call(app.querySelectorAll('[data-issue]'), function (b) {
     b.onclick = function () {
       var x = r.rows.filter(function (y) { return y.id === b.getAttribute('data-issue'); })[0]; if (!x) return;
@@ -61,7 +77,17 @@ function evDbBind(r) {
     };
   });
 }
+function evCompCell(r, x) {
+  var c = x.comp; if (x.issued || !c || (!c.ok && !c.at)) return '';
+  if (c.at) return '<div style="margin-top:6px;font-size:12.5px">' + (c.url ? '<a href="' + ppEsc(c.url) + '" target="_blank" rel="noopener" style="font-weight:700">Completion issued</a>' : '<b style="color:#0f6b58">Completion issued</b>') + ' | <a href="certprint.html?id=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener">Print</a></div>';
+  if (!r.me || !r.me.canIssue) return '<div class="muted" style="margin-top:6px;font-size:12.5px">Completion ready</div>';
+  var ok = r.me.compReady && r.me.certifier;
+  return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="evb" data-icomp="' + ppEsc(x.id) + '"' + (ok ? '' : ' disabled title="Set up the Certificate of Completion in Certifier first. You can print it now."') + '>Issue Completion</button><a class="evb" style="text-decoration:none;display:inline-flex;align-items:center" href="certprint.html?id=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener">Print</a></div>';
+}
 function evIssueCell(r, x) {
+  return evIssueCell0(r, x) + evCompCell(r, x);
+}
+function evIssueCell0(r, x) {
   if (x.issued) return x.issued.url ? '<a href="' + ppEsc(x.issued.url) + '" target="_blank" rel="noopener" style="font-weight:700">Issued ' + new Date(x.issued.at).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '</a>' : '<b style="color:#0f6b58">Issued</b>';
   if (!r.me || !r.me.canIssue) return '<span class="muted">' + (x.status === 'ready' ? 'Ready to issue' : 'Not yet') + '</span>';
   var ok = x.status === 'ready' && r.me.certifier;
