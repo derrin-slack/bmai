@@ -58,6 +58,11 @@
 .dbbar .tr{height:12px;background:#ece7df;border-radius:6px}.dbbar .tr span{display:block;height:12px;background:#0f6b58;border-radius:6px}
 .dbwatch{background:#fff4d6;border:1px solid #ecd9a0}
 .dbw1{background:#fff;border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.dbw1{flex-wrap:wrap}.dbw1 .wtop{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%}
+.wact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;padding-top:8px;margin-top:2px;border-top:1px dashed #eadfbd}
+.wbtn{display:inline-flex;align-items:center;gap:5px;font:700 12.5px 'Public Sans',Arial,sans-serif;text-decoration:none;color:#14110f;background:#f5f3ef;border:1px solid #d9d2c4;border-radius:99px;padding:5px 11px;cursor:pointer}
+.wbtn:hover{background:#ffbb00;border-color:#ffbb00}.wbtn.first{background:#0f6b58;border-color:#0f6b58;color:#fff}.wbtn.first:hover{background:#0b5546}
+.wbtn svg{width:14px;height:14px;flex:none}.wnote{font-size:12px;color:#6b6459}.wdone{font-size:12px;font-weight:700;color:#0f6b58}
 .dbtbl{width:100%;border-collapse:collapse;min-width:820px}
 .dbtbl th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#545455;text-align:left;font-weight:700;padding:10px 12px;border-bottom:2px solid #14110f;white-space:nowrap}
 .dbtbl td{padding:10px 12px;border-bottom:1px solid #e3ded5;font-size:14px;white-space:nowrap}
@@ -410,7 +415,7 @@ function dbRender() {
     '<div style="display:flex;gap:28px;flex-wrap:wrap"><div><b style="font-family:Archivo,Arial,sans-serif;font-size:40px">' + (a.rate == null ? 'Not yet' : a.rate + '%') + '</b><div class="muted" style="font-size:13px">Cohort attendance so far</div></div><div><b style="font-family:Archivo,Arial,sans-serif;font-size:40px">' + a.onPace + ' of ' + a.total + '</b><div class="muted" style="font-size:13px">Can still reach ' + r.need + ' of 4 days</div></div></div><div style="display:flex;flex-direction:column;gap:10px">' +
     a.perDay.map(function (d) { return '<div class="dbbar"' + (d.marked ? '' : ' style="color:#7a746b"') + '><span>' + ppEsc(d.label) + '</span><div class="tr">' + (d.marked ? '<span style="width:' + d.pct + '%"></span>' : '') + '</div>' + (d.marked ? '<b>' + d.pct + '%</b>' : '<span>' + (d.upcoming ? 'Upcoming' : 'Not entered') + '</span>') + '</div>'; }).join('') +
     '</div><p class="muted" style="margin:0;font-size:13px">Late and Left early count as attended. Absent does not. The BMAI credential needs ' + r.need + ' of 4 days.</p></section>' +
-    '<section class="dbcard dbwatch"><h2 class="dbh2">Watch list</h2>' + (r.watch.length ? '<p style="margin:0;font-size:13px;color:#3a3530">Men to nudge or support.</p><div style="display:flex;flex-direction:column;gap:8px">' + (DBW ? r.watch : r.watch.slice(0, 3)).map(function (w) { return '<div class="dbw1"><span><b>' + ppEsc(w.name) + '</b><br><span class="muted" style="font-size:13px">' + ppEsc(w.why) + '</span></span><span style="font-size:12px;font-weight:700;color:' + (w.level === 'risk' ? '#9c2b2b' : '#8a6100') + ';white-space:nowrap">' + ppEsc(w.tag) + '</span></div>'; }).join('') + '</div>' + (r.watch.length > 3 ? '<button class="dbmore" id="dbwm">' + (DBW ? 'Show less' : 'See ' + (r.watch.length - 3) + ' more') + '</button>' : '') : '<p style="margin:0">No one needs a nudge right now.</p>') + '</section></div>';
+    '<section class="dbcard dbwatch"><h2 class="dbh2">Watch list</h2>' + (r.watch.length ? '<p style="margin:0;font-size:13px;color:#3a3530">Men to nudge or support.</p><div style="display:flex;flex-direction:column;gap:8px">' + (DBW ? r.watch : r.watch.slice(0, 3)).map(dbWatchRow).join('') + '</div>' + (r.watch.length > 3 ? '<button class="dbmore" id="dbwm">' + (DBW ? 'Show less' : 'See ' + (r.watch.length - 3) + ' more') + '</button>' : '') : '<p style="margin:0">No one needs a nudge right now.</p>') + '</section></div>';
   var cnt = { all: r.rows.length, risk: r.rows.filter(function (x) { return x.status === 'risk' || x.status === 'missed'; }).length, ready: r.rows.filter(function (x) { return x.status === 'ready'; }).length };
   var rows = r.rows.filter(function (x) { return DBF === 'all' || (DBF === 'risk' ? (x.status === 'risk' || x.status === 'missed') : x.status === 'ready'); });
   var B = r.board || [];
@@ -434,8 +439,51 @@ function dbRender() {
   [].forEach.call(app.querySelectorAll('[data-dbf]'), function (b) { b.onclick = function () { DBF = b.getAttribute('data-dbf'); DBX = false; dbRender(); }; });
   var lm = document.getElementById('dblm'); if (lm) lm.onclick = function () { var y = scrollY; DBL = !DBL; dbRender(); scrollTo(0, y); };
   var wm = document.getElementById('dbwm'); if (wm) wm.onclick = function () { DBW = !DBW; dbRender(); };
+  dbReachBind();
   var xm = document.getElementById('dbxm'); if (xm) xm.onclick = function () { var y = scrollY; DBX = !DBX; dbRender(); scrollTo(0, y); };
   [].forEach.call(app.querySelectorAll('a[data-rt]'), function (b) { b.addEventListener('click', function (e) { e.preventDefault(); }); });
+}
+/* Watch list outreach: Text, Call and Email with a starter message, plus a shared "reached out" note. */
+var WICO = { text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+  call: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+  email: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>' };
+function wKind(w) { var y = String(w.why || ''); if (/Never signed in/i.test(y)) return 'never'; if (/Quiet/i.test(y)) return 'quiet'; if (w.tag === 'Talk to him' || w.tag === 'At risk') return 'att'; if (/Asked for help/i.test(y)) return 'help'; return 'check'; }
+function wMsg(w) {
+  var me = (DB && DB.me && DB.me.first) || 'your facilitator', hi = 'Hey ' + (w.first || 'there') + ", it's " + me + ' from BMAI. ', k = wKind(w);
+  var m = {
+    never: { s: 'Your BMAI Hub is ready for you', b: hi + 'Your BMAI Hub is ready: your points, study plan and Proof Packet are all in one place. Go to bmai.knowmoretraining.com, tap Proof Packet, then tap Email me my link. Your personal link lands in your inbox in about a minute. Reply here if anything gets in the way.' },
+    quiet: { s: 'Checking in from BMAI', b: hi + "Just checking in. I haven't seen you in the hub for a couple of days. How's it going? One small step today counts: a daily check-in earns 5 points. Anything I can help with?" },
+    att: { s: 'We want you to finish strong', b: hi + 'We missed you in the room and want to make sure you finish strong. Do you have a few minutes to talk today? Call or text me back when you can.' },
+    help: { s: 'Following up on your request for help', b: hi + "I saw you asked for help in your session review, and I've got you. When is a good time to connect today?" },
+    check: { s: 'Checking in from BMAI', b: hi + 'Checking in on you. How are things going? Anything I can help with?' }
+  }[k];
+  return m;
+}
+function wDigits(p) { var d = String(p || '').replace(/\D/g, ''); if (d.length === 10) d = '1' + d; return d.length >= 11 ? '+' + d : ''; }
+function wWhen(t) { var d = new Date(t), now = new Date(), tm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === now.toDateString() ? tm : d.toLocaleDateString([], { weekday: 'short' }) + ' ' + tm; }
+function wReached(r) { return r ? '<span class="wdone">' + ppEsc(r.by) + ' ' + ({ text: 'texted', call: 'called', email: 'emailed' }[r.how] || 'reached out') + ', ' + ppEsc(wWhen(r.at)) + '</span>' : ''; }
+function dbWatchRow(w) {
+  var i = DB.watch.indexOf(w), top = '<div class="wtop"><span><b>' + ppEsc(w.name) + '</b><br><span class="muted" style="font-size:13px">' + ppEsc(w.why) + '</span></span><span style="font-size:12px;font-weight:700;color:' + (w.level === 'risk' ? '#9c2b2b' : '#8a6100') + ';white-space:nowrap">' + ppEsc(w.tag) + '</span></div>';
+  if (!w.email) return '<div class="dbw1">' + top + '<div class="wact"><span class="wnote">Not matched to the roster. Use the Cohort Directory to reach him.</span></div></div>';
+  var m = wMsg(w), ph = wDigits(w.phone), callFirst = wKind(w) === 'att', b = [];
+  var btn = function (how, href, label) { return '<a class="wbtn' + (b.length ? '' : ' first') + '" href="' + ppEsc(href) + '" data-rch="' + i + '" data-how="' + how + '">' + WICO[how] + label + '</a>'; };
+  var order = ph ? (callFirst ? ['call', 'text', 'email'] : ['text', 'call', 'email']) : ['email'];
+  order.forEach(function (how) {
+    if (how === 'text') b.push(btn('text', 'sms:' + ph + '?&body=' + encodeURIComponent(m.b), 'Text'));
+    if (how === 'call') b.push(btn('call', 'tel:' + ph, 'Call'));
+    if (how === 'email') b.push(btn('email', 'mailto:' + w.email + '?subject=' + encodeURIComponent(m.s) + '&body=' + encodeURIComponent(m.b), 'Email'));
+  });
+  return '<div class="dbw1">' + top + '<div class="wact">' + b.join('') + (ph ? '' : '<span class="wnote">No phone on file</span>') + '<span data-rnote="' + i + '" style="margin-left:auto">' + wReached(w.reached) + '</span></div></div>';
+}
+function dbReachBind() {
+  [].forEach.call(document.querySelectorAll('[data-rch]'), function (a) {
+    a.addEventListener('click', function () {
+      var w = DB.watch[+a.getAttribute('data-rch')], how = a.getAttribute('data-how'); if (!w || !w.email) return;
+      w.reached = { by: (DB.me && DB.me.first) || 'You', how: how, at: Date.now() };
+      var n = document.querySelector('[data-rnote="' + a.getAttribute('data-rch') + '"]'); if (n) n.innerHTML = wReached(w.reached);
+      ppCall('aReach', [K, w.email, how]).catch(function () {});
+    });
+  });
 }
 var DBW = false, DBX = false, DBL = false;
 function dbNeed(n, t, m, tab, c) { return '<button class="dbneed" data-rt="' + tab + '" style="border-top:4px solid ' + c + '"><b class="n"' + (n ? '' : ' style="color:#7a746b"') + '>' + n + '</b><span class="t">' + t + '</span><span class="m">' + m + '</span></button>'; }
