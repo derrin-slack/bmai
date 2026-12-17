@@ -19,8 +19,8 @@
       '#kmfoot img{height:36px;width:auto;max-width:86vw;display:block}#kmfoot a{color:inherit}' +
       '@media print{#kmfoot{margin-top:16px;padding:10px 0 0}}</style>' +
       '<span class="kmcap">Built and powered by</span>' +
-      '<a href="https://www.knowmoretraining.com" target="_blank" rel="noopener" aria-label="knowmark by Know More"><img src="/knowmark-lockup' + (dk ? '-light' : '') + '.png?v=1" alt="knowmark by Know More"></a>' +
-      '<div>&copy; ' + y + ' Know More LLC. All rights reserved. The knowmark platform and its tools are the property of Know More LLC.<br>Black Men in AI&trade; is a program of Mumineen Community Development Corporation.</div>';
+      '<a href="https://www.knowmoretraining.com" target="_blank" rel="noopener" aria-label="knowmark by Know More"><img src="/knowmark-lockup' + (dk ? '-light' : '') + '.png?v=2" alt="knowmark™ by Know More"></a>' +
+      '<div>&copy; ' + y + ' Know More LLC. All rights reserved. The knowmark™ platform and its tools are the property of Know More LLC.<br>Black Men in AI&trade; is a program of Mumineen Community Development Corporation.</div>';
     document.body.appendChild(f);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
