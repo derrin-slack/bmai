@@ -325,13 +325,15 @@ function scCard() {
         return '<tr><td><b style="color:#0f6b58">5.</b> ' + c[1] + '<div class="muted">Proof: My five rules for AI</div></td><td class="muted">Not self-rated</td><td>' + mineCell + '</td><td>' + othersCell + '</td><td><b style="color:#0f6b58">' + (R.ethics === 'passed' ? 'Passed' : R.ethics === 'notyet' ? 'Not yet' : '-') + '</b></td><td></td></tr>';
       }
       if (n === 6) {
-        mineCell = canPitch ? btns(6, mine.c6) : '<span class="muted">Scored by Julius and Raymond</span>';
+        if (canPitch) mineCell = btns(6, mine.c6);
+        else if (me.role === 'lead' && me.personal) mineCell = '<div class="muted" style="margin-bottom:2px">Enter from the paper sheet</div>' + m.facs.filter(function (x) { return x.role === 'pitch'; }).map(function (x) { var cur = (m.scores[x.email] && m.scores[x.email].s.c6) || ''; return '<div class="row" style="gap:8px;align-items:center;margin-top:4px;flex-wrap:nowrap"><span style="min-width:64px;font-weight:700">' + ppEsc(x.name) + '</span><div class="rate">' + [1, 2, 3, 4].map(function (v) { return '<button type="button" data-pj="' + ppEsc(x.email) + '" data-pv="' + v + '" class="' + (+cur === v ? 'on' : '') + '">' + v + '</button>'; }).join('') + '</div></div>'; }).join('') + '<div class="muted" id="pjmsg" style="margin-top:4px"></div>';
+        else mineCell = '<span class="muted">Scored by Julius and Raymond</span>';
         othersCell = others.filter(function (o) { return o.role === 'pitch' && o.s.c6; }).map(function (o) { return '<span class="tag" style="background:#fff3cc;color:#5c4300">' + ppEsc(o.name) + ': ' + o.s.c6 + '</span>'; }).join(' ');
       } else {
         mineCell = btns(n, mine['c' + n], !me.personal);
         othersCell = others.filter(function (o) { return o.s['c' + n]; }).map(function (o) { return '<span title="' + ppEsc(o.name) + '">' + sq(o.s['c' + n]) + '</span>'; }).join(' ');
       }
-      return '<tr><td><b style="color:#0f6b58">' + n + '.</b> ' + c[1] + '<div class="muted">Proof: ' + ppEsc(proof) + '</div>' + why + '</td><td>' + sq(self.r[n], '#45c4a8') + '</td><td>' + mineCell + '</td><td>' + (othersCell || '<span class="muted">-</span>') + '</td><td><b>' + (a != null ? a.toFixed(1) : '-') + '</b></td><td>' + (gap != null && Math.abs(gap) >= 1 ? '<span class="tag" style="background:#f6dcdc;color:#4a2023">' + (gap > 0 ? '+' : '') + gap + '</span>' : '') + '</td></tr>';
+      return '<tr><td><b style="color:#0f6b58">' + n + '.</b> ' + c[1] + '<div class="muted">Proof: ' + ppEsc(proof) + '</div>' + why + '</td><td>' + sq(self.r[n], '#45c4a8') + '</td><td>' + mineCell + '</td><td>' + (othersCell || '<span class="muted">-</span>') + '</td><td><b' + (n === 6 ? ' id="pjavg"' : '') + '>' + (a != null ? a.toFixed(1) : '-') + '</b></td><td>' + (gap != null && Math.abs(gap) >= 1 ? '<span class="tag" style="background:#f6dcdc;color:#4a2023">' + (gap > 0 ? '+' : '') + gap + '</span>' : '') + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
     '<div class="rowx" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:18px"><div style="flex:999 1 380px"><label for="scn">Note to him (shown with his results)</label><textarea id="scn" style="min-height:90px">' + ppEsc(m.note) + '</textarea></div>' +
     '<div style="flex:1 1 240px;display:flex;flex-direction:column;gap:10px"><button class="btn line" id="scsv"' + (me.personal ? '' : ' disabled') + '>Save My Scores</button>' +
@@ -340,6 +342,15 @@ function scCard() {
   document.getElementById('panel').innerHTML = h;
   [].forEach.call(document.querySelectorAll('[data-s]'), function (b) { b.onclick = function () { var c = b.getAttribute('data-s').split(':')[0]; [].forEach.call(document.querySelectorAll('[data-s^="' + c + ':"]'), function (x) { x.classList.toggle('on', x === b); }); }; });
   [].forEach.call(document.querySelectorAll('[data-e]'), function (b) { b.onclick = function () { [].forEach.call(document.querySelectorAll('[data-e]'), function (x) { x.className = 'btn ' + (x === b ? (x.getAttribute('data-e') === 'pass' ? 'teal' : 'ox') : 'line'); x.dataset.on = x === b ? '1' : ''; }); }; });
+  [].forEach.call(document.querySelectorAll('[data-pj]'), function (b) { b.onclick = function () {
+    var e = b.getAttribute('data-pj'), on = b.classList.contains('on'), v = on ? 0 : +b.getAttribute('data-pv'), pm = document.getElementById('pjmsg');
+    pm.innerHTML = '<span class="spin"></span> Saving...';
+    ppCall('aScPitch', [K, SCS, e, v]).then(function (R2) {
+      [].forEach.call(document.querySelectorAll('[data-pj="' + e + '"]'), function (x) { x.classList.toggle('on', !on && x === b); });
+      var av = document.getElementById('pjavg'); if (av) av.textContent = R2.avg[6] != null ? R2.avg[6].toFixed(1) : '-';
+      if (m.scores[e]) m.scores[e].s.c6 = v || ''; pm.innerHTML = '<span style="color:#0f6b58">Saved.</span>';
+    }).catch(function (er) { pm.innerHTML = '<span style="color:#4a2023">' + ppEsc(er.message) + '</span>'; });
+  }; });
   var collect = function () {
     var o = {}; [1, 2, 3, 4, 6].forEach(function (c) { var b = document.querySelector('[data-s^="' + c + ':"].on'); if (b) o['c' + c] = +b.getAttribute('data-s').split(':')[1]; });
     var e = document.querySelector('[data-e][data-on="1"]') || document.querySelector('[data-e].teal,[data-e].ox'); if (e) o.c5 = e.getAttribute('data-e');
