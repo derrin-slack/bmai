@@ -259,21 +259,29 @@ function inRender() {
 /* ---------- Labs 2.3 and 2.4: view a man's lab, take the points back, restore them ---------- */
 var LAB_F = {
   '23': [['job', 'The work task he does most'], ['predict', 'His prediction'], ['why', 'Why he thinks it fits'], ['prompt', 'His CRAFT prompt'], ['tool2', 'The other tool he tried'], ['verdict', 'His verdict'], ['link', 'Proof link']],
-  '24': [['prompt', 'His CRAFT prompt'], ['__tools', ''], ['__cast', ''], ['learn', 'What surprised him'], ['link', 'Proof link']]
+  '24': [['prompt', 'His CRAFT prompt'], ['__tools', ''], ['__cast', ''], ['learn', 'What surprised him'], ['link', 'Proof link']],
+  '32': [['__pair', ''], ['what', 'What he is building'], ['who', 'Who it is for, and the problem it solves'], ['cut', 'What he can finish tonight'], ['link', 'Link to it'], ['shared', 'Showed his partner'], ['gap', 'The one thing still missing']],
+  '33': [['__map', '']],
+  '34': [['__post', ''], ['summary', 'His summary line'], ['bullet', 'His project bullet'], ['aloud', 'Read it aloud']]
 };
+var LAB_N = ['23', '24', '32', '33', '34'];
+var LAB_T = { '23': 'Lab 2.3 | Meet the characters', '24': 'Lab 2.4 | Put the characters on trial', '32': 'Lab 3.2 | My portfolio project', '33': 'Lab 3.3 | My delegation map', '34': 'Lab 3.4 | Two lines and a bullet' };
+var LAB_COLN = { me: 'Do it myself', draft: 'Let it draft, I check', run: 'Let it run' };
 var LAB_ROLES = ['The All-Rounder', 'The Editor', 'The Researcher', 'The Office Assistant'];
 function evLabCell(x) {
   var st = x.lst || [], back = st.filter(function (s) { return s === 'b'; }).length, dot = function (s, n) { var c = s === 'd' ? '#0f6b58' : s === 'b' ? '#9c2b2b' : s === 'p' ? '#d9a400' : '#d6d0c6'; return '<span title="Lab ' + n + '" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + c + '"></span>'; };
-  return '<button class="lbv" data-lab="' + ppEsc(x.id) + '" data-nm="' + ppEsc(x.full || x.name) + '">' + dot(st[0], '2.3') + dot(st[1], '2.4') + '<span>' + x.labs + ' of 2' + (back ? ', ' + back + ' sent back' : '') + '</span><u>View</u></button>';
+  return '<button class="lbv" data-lab="' + ppEsc(x.id) + '" data-nm="' + ppEsc(x.full || x.name) + '">' + LAB_N.map(function (n, i) { return dot(st[i], n.charAt(0) + '.' + n.charAt(1)); }).join('') + '<span>' + x.labs + ' of ' + LAB_N.length + (back ? ', ' + back + ' sent back' : '') + '</span><u>View</u></button>';
 }
 function evLabOpen(id, nm) {
-  var m = evModal('<div class="evhead"><div class="k">Labs 2.3 and 2.4</div><h2>' + ppEsc(nm) + '</h2><button class="x" data-close="1" aria-label="Close">&times;</button></div><div style="padding:22px 24px"><span class="spin"></span> Loading his labs...</div>', true);
+  var m = evModal('<div class="evhead"><div class="k">Labs</div><h2>' + ppEsc(nm) + '</h2><button class="x" data-close="1" aria-label="Close">&times;</button></div><div style="padding:22px 24px"><span class="spin"></span> Loading his labs...</div>', true);
   var body = function () { return m.el.querySelector('.evdlg > div:last-child'); };
   var load = function (msg) {
     ppCall('aLab', [K, id]).then(function (r) {
-      var h = (msg || '') + '<p class="muted" style="margin:0;font-size:13px">Each finished lab adds 40 points right away. If a lab is empty, off-topic or copied, take the points back with a short note. He gets an email with your note, and the points return when he fixes it and clicks Finish again.</p>';
-      ['23', '24'].forEach(function (n) { h += evLabBlock(n, r['l' + n]); });
+      var h = (msg || '') + '<p class="muted" style="margin:0;font-size:13px">Each finished lab adds 40 points right away. If a lab is empty, off-topic or copied, take the points back with a short note. He gets an email with your note, and the points return when he fixes it and clicks Finish again. <a href="room.html" target="_blank" rel="noopener" style="font-weight:700">Open the Lab 3.3 room view</a></p>';
+      EVPAIRS = r.pairs || [];
+      LAB_N.slice().reverse().forEach(function (n) { h += evLabBlock(n, r['l' + n]); });
       body().innerHTML = h; body().style.cssText = 'padding:20px 24px 24px;display:flex;flex-direction:column;gap:16px';
+      var pa = body().querySelector('#evpair'); if (pa) pa.onclick = function () { var sel = body().querySelector('#evpsel'), er = body().querySelector('#evperr'); pa.disabled = true; pa.textContent = 'Saving...'; ppCall('aPair', [K, id, sel.value]).then(function () { load('<div class="ok">' + (sel.value ? 'Partners set. Both men see each other on Lab 3.2.' : 'Partner cleared.') + '</div>'); }).catch(function (e) { pa.disabled = false; pa.textContent = 'Set Partner'; er.textContent = e.message; }); };
       [].forEach.call(body().querySelectorAll('[data-lfo]'), function (b) { b.onclick = function () { b.textContent = 'Opening...'; ppCall('aLabFile', [K, id, b.getAttribute('data-lfo')]).then(function (f) { ppDownload(f); b.textContent = 'Open'; }).catch(function (e) { b.textContent = e.message; }); }; });
       [].forEach.call(body().querySelectorAll('[data-lset]'), function (b) {
         b.onclick = function () {
@@ -290,14 +298,18 @@ function evLabOpen(id, nm) {
   load();
 }
 function evLabBlock(n, l) {
-  var title = n === '23' ? 'Lab 2.3 | Meet the characters' : 'Lab 2.4 | Put the characters on trial', when = function (t) { return t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+  var title = LAB_T[n], when = function (t) { return t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
   var pill = !l ? ['Not started', '#eeeae3', '#545455'] : l.done ? ['Finished | +40 points', '#d8efe8', '#0b4f41'] : l.back ? ['Sent back | 0 points', '#fbeceb', '#9c2b2b'] : ['In progress', '#fff3cc', '#5c4300'];
   var h = '<section style="border:1px solid #e3ded5;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><b style="font-family:Archivo,Arial,sans-serif;font-size:17px">' + title + '</b><span class="dbpill" style="background:' + pill[1] + ';color:' + pill[2] + '">' + pill[0] + '</span></div>';
-  if (!l) return h + '<p class="muted" style="margin:0">He has not opened this lab yet.</p></section>';
+  if (!l) return h + '<p class="muted" style="margin:0">He has not opened this lab yet.</p>' + (n === '32' ? evPairPick(null) : '') + '</section>';
   h += '<div class="muted" style="font-size:13px">' + (l.doneAt ? 'Finished ' + when(l.doneAt) + ' | ' : '') + 'Last saved ' + when(l.at) + '</div>';
   var f = l.f || {}, row = function (lbl, val, pre) { return '<div><div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#545455">' + lbl + '</div><div style="font-size:15px;line-height:22px' + (pre ? ';white-space:pre-wrap' : '') + '">' + (val ? val : '<span class="muted">Blank</span>') + '</div></div>'; };
   LAB_F[n].forEach(function (x) {
     if (x[0] === '__tools') { h += [1, 2, 3].map(function (i) { return row('Tool ' + i + (f['tool' + i] ? ': ' + ppEsc(f['tool' + i]) : '') + (f['score' + i] ? ' | Score ' + ppEsc(f['score' + i]) + ' of 3' : ''), ppEsc(f['fact' + i] || '')); }).join(''); return; }
+    if (x[0] === '__pair') { h += row('Partner', l.partner ? ppEsc(l.partner.name) + (l.ok ? ' | <b style="color:#0b4f41">signed off his scope</b>' : ' | not signed off yet') : '<span class="muted">No partner yet</span>') + (l.fb ? row('Partner feedback', '<b>Strength:</b> ' + ppEsc(l.fb.strength) + '<br><b>What was hard?</b> ' + ppEsc(l.fb.hard)) : '') + evPairPick(l.partner); return; }
+    if (x[0] === '__map') { var mv = parseInt(f.move, 10); h += row('His map', [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return '<b>' + i + '.</b> ' + (f['t' + i] ? ppEsc(f['t' + i]) : '<span class="muted">blank</span>') + ' | ' + (LAB_COLN[f['c' + i]] || '<span class="muted">no column</span>') + (mv === i ? ' <b style="color:#0f6b58">(moving right this week)</b>' : ''); }).join('<br>')); return; }
+    if (x[0] === '__post') { h += row('Job posting', f.post === 'own' ? 'His own posting:<br>' + ppEsc(f.ownpost || '') : f.post ? 'Sample posting ' + ppEsc(String(f.post).toUpperCase()) : ''); return; }
+    if (x[0] === 'shared' || x[0] === 'aloud') { h += row(x[1], f[x[0]] ? 'Yes' : ''); return; }
     if (x[0] === '__cast') { h += row('His cast', LAB_ROLES.map(function (r, i) { var t = f['t' + (i + 1)], w = f['w' + (i + 1)]; return '<b>' + r + ':</b> ' + (t ? ppEsc(t) : '<span class="muted">blank</span>') + (w ? ' | ' + ppEsc(w) : ''); }).join('<br>')); return; }
     if (x[0] === 'link') { if (f.link) h += row(x[1], '<a href="' + ppEsc(f.link) + '" target="_blank" rel="noopener">' + ppEsc(f.link) + '</a>'); return; }
     h += row(x[1], ppEsc(f[x[0]] || ''), x[0] === 'prompt');
@@ -307,6 +319,12 @@ function evLabBlock(n, l) {
   if (l.back) h += '<div style="border-left:5px solid #9c2b2b;background:#fbeceb;border-radius:8px;padding:10px 12px;font-size:14px"><b>Sent back by ' + ppEsc(l.back.by) + ' on ' + when(l.back.at) + ':</b> ' + ppEsc(l.back.note) + '</div>' + (mine ? '<div><button class="evb" data-lset="restore:' + n + '">Restore Points</button> <span id="le' + n + '" style="color:#9c2b2b;font-size:13px;font-weight:600"></span></div>' : '');
   else if (l.done && mine) h += '<details><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#9c2b2b">Take the 40 points back</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><label for="ln' + n + '" style="font-size:13px;font-weight:700">Note to him (he sees this in his email)</label><textarea id="ln' + n + '" style="min-height:70px;font:inherit;font-size:14px;padding:10px;border:1px solid #c3bcb1;border-radius:8px" placeholder="Example: Step 6 is blank. Tell us which tool won for your job and why, then finish again."></textarea><div><button class="evb" data-lset="back:' + n + '" style="border-color:#9c2b2b;color:#9c2b2b">Take Back Points</button> <span id="le' + n + '" style="color:#9c2b2b;font-size:13px;font-weight:600"></span></div></div></details>';
   return h + '</section>';
+}
+
+var EVPAIRS = [];
+function evPairPick(cur) {
+  if (!(WHO && WHO.personal)) return '';
+  return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:4px"><label for="evpsel" style="font-size:13px;font-weight:700">Assign a partner</label><select id="evpsel" style="font:inherit;font-size:14px;padding:7px 10px;border:1px solid #c3bcb1;border-radius:8px"><option value="">No partner</option>' + EVPAIRS.map(function (p) { return '<option value="' + ppEsc(p.id) + '"' + (cur && cur.id === p.id ? ' selected' : '') + '>' + ppEsc(p.name) + '</option>'; }).join('') + '</select><button class="evb" id="evpair">Set Partner</button><span id="evperr" style="color:#9c2b2b;font-size:13px;font-weight:600"></span></div>';
 }
 
 /* ---------- certificate signatures (lead facilitator only) ---------- */

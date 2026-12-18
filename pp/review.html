@@ -7,9 +7,9 @@
 <title>Facilitator Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="pp.css?v=9">
-<script src="pp-common.js?v=6"></script>
+<script src="pp-common.js?v=7"></script>
 <script src="qrcode.js"></script>
-<script src="fac-eval.js?v=8"></script>
+<script src="fac-eval.js?v=9"></script>
 <style>
 .chips .chip{border:0;cursor:default;background:none}
 .qrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
@@ -240,7 +240,7 @@ function qRender() {
     else {
       items.push((c.modules || 0) + ' module' + (c.modules == 1 ? '' : 's'));
       (c.courses || []).forEach(function (k) { items.push('Finished course: ' + ppEsc(k)); });
-      if (c.lab23) items.push('Lab 2.3'); if (c.lab24) items.push('Lab 2.4'); if (c.gemini) items.push('Gemini lab');
+      if (c.lab23) items.push('Lab 2.3'); if (c.lab24) items.push('Lab 2.4'); if (c.gemini) items.push('Gemini lab'); if (c.asst) items.push('Own assistant (optional lab)');
       if (c.helped) items.push('Helped ' + ppEsc(c.helped)); if (c.cert) items.push('Google certificate' + (c.certLink ? ': <a href="' + ppEsc(c.certLink) + '" target="_blank" rel="noopener">link</a>' : ''));
     }
     return '<div class="pc"><div class="row" style="justify-content:space-between"><h3 style="font-size:17px">' + ppEsc(x.name) + ' | ' + x.day.slice(5).replace('-', '/') + '</h3><span class="tag" style="background:#fff3cc;color:#5c4300">+' + (c.points || 0) + ' points</span></div>' +

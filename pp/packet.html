@@ -6,7 +6,7 @@
 <title>My BMAI Hub | Black Men in AI</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="pp.css?v=9">
-<script src="pp-common.js?v=6"></script>
+<script src="pp-common.js?v=7"></script>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -22,7 +22,7 @@
 var T = null, ME = null, HUB = null, SC = null, CUR = 'build', BUSY = false, VIEW = 'ch';
 var app = document.getElementById('app');
 var ROADMAP = '/pp/BMAI-Credential-Road-Map.pdf', CHECKLIST = '/pp/BMAI-Credential-Checklist.pdf';
-var VIEWS = { challenge: 'ch', ch: 'ch', checkin: 'ck', ck: 'ck', labs: 'lb', lb: 'lb', self: 'sc', sc: 'sc', pp: 'pp', proof: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', dir: 'dir', directory: 'dir', cohort: 'dir' };
+var VIEWS = { challenge: 'ch', ch: 'ch', checkin: 'ck', ck: 'ck', labs: 'lb', lb: 'lb', self: 'sc', sc: 'sc', pp: 'pp', proof: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', dir: 'dir', directory: 'dir', cohort: 'dir' };
 var ACADEMY = 'https://www.knowmoretraining.com/program/bmai-career-advance';
 var R1_END = Date.UTC(2026, 11, 20, 14, 30); /* Round 1 Top 3: Sun, Dec 20, 9:30 AM Indianapolis (Day 4 open) */
 var ICON = {
@@ -42,7 +42,7 @@ function start() {
   if (!T) return signInView();
   load();
 }
-function setUrl() { var v = { ch: '', ck: 'checkin', lb: 'labs', sc: 'self', pp: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', dir: 'directory' }[VIEW]; history.replaceState(null, '', location.pathname + (v ? '?v=' + v : '')); }
+function setUrl() { var v = { ch: '', ck: 'checkin', lb: 'labs', sc: 'self', pp: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', dir: 'directory' }[VIEW]; history.replaceState(null, '', location.pathname + (v ? '?v=' + v : '')); }
 function go(v, k) { if (v === 'ch' || v === 'ck' || v === 'lb') HUB = null; VIEW = v; if (k) CUR = k; setUrl(); render(); window.scrollTo({ top: 0 }); }
 function load() {
   ppCall('me', [T]).then(function (m) { ME = m; render(); }).catch(function (e) { ppStore('ppT', null); T = null; signInView(e.message); });
@@ -77,7 +77,7 @@ function render() {
     (ppStore('ppK') ? ' <a href="/pp/review.html" style="color:#ffbb00;font-size:13px;font-weight:700">Facilitator Hub</a>' : '') +
     ' <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppT', null); location.reload(); };
-  var f = { ch: chView, ck: ckView, lb: lbView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); }, dir: dirView }[VIEW];
+  var f = { ch: chView, ck: ckView, lb: lbView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); }, lab32: function () { labView('32'); }, lab33: function () { labView('33'); }, lab34: function () { labView('34'); }, dir: dirView }[VIEW];
   f();
 }
 function tabbar() {
@@ -143,7 +143,7 @@ function tourPlace() {
 document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-tour]'); if (a) { e.preventDefault(); tourStart(); } });
 function supportOpen() {
   var M = document.getElementById('modal');
-  var page = { ch: 'Study Challenge', ck: 'Daily Check-In', lb: 'Labs', sc: 'Self-Check', pp: 'Proof Packet: ' + CUR, my: 'Make It Yours', lab23: 'Lab 2.3', lab24: 'Lab 2.4', dir: 'Cohort Directory' }[VIEW] || VIEW;
+  var page = { ch: 'Study Challenge', ck: 'Daily Check-In', lb: 'Labs', sc: 'Self-Check', pp: 'Proof Packet: ' + CUR, my: 'Make It Yours', lab23: 'Lab 2.3', lab24: 'Lab 2.4', lab32: 'Lab 3.2', lab33: 'Lab 3.3', lab34: 'Lab 3.4', dir: 'Cohort Directory' }[VIEW] || VIEW;
   M.innerHTML = '<div class="modal" id="mbg"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sth"><div class="banner"><div class="k">BMAI Support | Track B</div><h2 id="sth">Need support or have a question?</h2><p>Your message goes to your facilitators. Someone will get back to you, usually the same day.</p><button class="x" id="mx" aria-label="Close">&times;</button></div>' +
     '<form id="sf" style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px">' +
     '<div><label for="stp">What is it about?</label><select id="stp"><option>Coursera or the Google certificate</option><option>The Study Challenge or my check-in</option><option>A lab (2.3 or 2.4)</option><option>My Proof Packet</option><option>My self-check</option><option>Tech trouble or signing in</option><option>Something else</option></select></div>' +
@@ -316,7 +316,7 @@ function chRender() {
     H.path.map(function (c) { var st = c.done ? 'Done' : c.now ? 'Up now' : 'Up next'; return '<a class="course' + (c.done ? ' done' : c.now ? ' now' : '') + '" style="text-decoration:none;color:#14110f" href="https://www.coursera.org/learn/' + COURSE_URL[c.name] + '" target="_blank" rel="noopener"><div class="row" style="justify-content:space-between;font-size:12px;color:#545455"><span>' + c.day + '</span><span>' + c.time + '</span></div><div style="font-weight:700;font-size:15px;line-height:20px;margin-top:6px">' + courseName(c.name) + '</div><div style="font-size:13px;color:#545455;margin-top:4px">' + c.mods + ' modules | ' + st + '</div></a>'; }).join('') + '</div></section>';
   /* points + fair play */
   var R = [['Check in for the day', '5 a day', 'Counts right away, just for showing up, rest days included'], ['Add proof to your check-in', '+5 a day', 'A link, document, photo or video, verified ' + (R2 ? 'every Monday' : 'nightly')], ['Finish a Coursera module', '10 each', 'Photo or screenshot of the checkmark (up to 10 a day)'], ['Finish a whole Google course', '+50 each', 'Your course certificate share link'],
-    ['Do a Gemini lab and post one takeaway', '15', 'Your takeaway, plus a photo or link of the result'], ['Labs 2.3 and 2.4', '40 each', 'Counted when you finish the lab on its page'], ['Proof Packet piece approved', '30 each', 'A facilitator approves it on your Proof Packet'],
+    ['Do a Gemini lab and post one takeaway', '15', 'Your takeaway, plus a photo or link of the result'], ['Labs 2.3, 2.4, 3.2, 3.3 and 3.4', '40 each', 'Counted when you finish the lab on its page'], ['Optional lab: set up your own assistant', '15', 'Check it in with a screenshot or link of your assistant'], ['Proof Packet piece approved', '30 each', 'A facilitator approves it on your Proof Packet'],
     ['Check in 3 days in a row', '+25', 'Counted for you'], ['Check in 5 days in a row', '+50', 'Counted for you'], ['Help a brother get unstuck', '10, up to 3', 'Name him in your check-in'], ['Earn the full Google certificate by Sat, Jan 16, 9:30 AM', '+150', 'Your certificate share link']];
   h += '<div class="rowx"><section class="box" style="flex:999 1 560px"><h2>How points work</h2><div style="overflow-x:auto;margin-top:10px"><table class="t"><thead><tr><th>What you do</th><th style="width:110px">Points</th><th>How it is checked</th></tr></thead><tbody>' +
     R.map(function (r) { return '<tr><td style="font-weight:600">' + r[0] + '</td><td style="font-family:Archivo,Arial,sans-serif;font-weight:700;color:#0f6b58">' + r[1] + '</td><td style="color:#3a3530">' + r[2] + '</td></tr>'; }).join('') + '</tbody></table></div></section>' +
@@ -328,24 +328,29 @@ function chRender() {
 
 function labCard(n, title, mins, what) {
   var H = HUB;
-    var l = H.labs['l' + n], st = l && l.done ? ['Done | +40', '#d8efe8', '#0b4f41'] : l && l.back ? ['Sent back', '#fbeceb', '#9c2b2b'] : l ? ['In progress', '#fff3cc', '#5c4300'] : ['Not started', '#eeeae3', '#545455'];
-    return '<div class="box" style="flex:1 1 300px;display:flex;flex-direction:column;gap:8px"><div class="row" style="justify-content:space-between"><span class="eyebrow">Lab ' + n.charAt(0) + '.' + n.charAt(1) + ' | About ' + mins + ' minutes</span><span class="tag" style="background:' + st[1] + ';color:' + st[2] + '">' + st[0] + '</span></div><h3 style="font-size:20px">' + title + '</h3><p class="sub" style="margin:0">' + what + '</p><div style="margin-top:auto;padding-top:6px"><button class="btn ' + (l && l.done ? 'line' : 'gold') + '" data-go="lab' + n + '">' + (l && l.done ? 'Review Lab' : l ? 'Keep Going' : 'Start Lab') + '</button></div></div>';
+    var open = !H.labOpen || H.labOpen[n] !== false;
+    var l = H.labs['l' + n], st = l && l.done ? ['Done | +40', '#d8efe8', '#0b4f41'] : !open ? ['Opens ' + (LAB_OPENS[n] || 'Saturday'), '#eeeae3', '#545455'] : l && l.back ? ['Sent back', '#fbeceb', '#9c2b2b'] : l ? ['In progress', '#fff3cc', '#5c4300'] : ['Not started', '#eeeae3', '#545455'];
+    return '<div class="box" style="flex:1 1 300px;display:flex;flex-direction:column;gap:8px"><div class="row" style="justify-content:space-between"><span class="eyebrow">Lab ' + n.charAt(0) + '.' + n.charAt(1) + ' | ' + (typeof mins === 'number' ? 'About ' + mins + ' minutes' : mins) + '</span><span class="tag" style="background:' + st[1] + ';color:' + st[2] + '">' + st[0] + '</span></div><h3 style="font-size:20px">' + title + '</h3><p class="sub" style="margin:0">' + what + '</p><div style="margin-top:auto;padding-top:6px">' + (open ? '<button class="btn ' + (l && l.done ? 'line' : 'gold') + '" data-go="lab' + n + '">' + (l && l.done ? 'Review Lab' : l ? 'Keep Going' : 'Start Lab') + '</button>' : '<button class="btn line" disabled>Opens Saturday</button>') + '</div></div>';
 }
 function academyCard() {
   return '<section class="acad"><div class="art" aria-hidden="true"><svg width="120" height="84" viewBox="0 0 150 104"><rect x="22" y="40" width="96" height="56" rx="6" fill="#14110f"/><rect x="29" y="47" width="82" height="42" rx="3" fill="#fff"/><path d="M38 58h40M38 66h56M38 74h30" stroke="#c9c2b6" stroke-width="4" stroke-linecap="round"/><circle cx="98" cy="74" r="8" fill="#45c4a8"/><path d="M95 74l2 2 4-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 8l46 18-46 18-46-18z" fill="#ffbb00" stroke="#14110f" stroke-width="3" stroke-linejoin="round"/><path d="M44 32v12c0 6 12 10 26 10s26-4 26-10V32" fill="none" stroke="#14110f" stroke-width="3"/><path d="M116 26v20" stroke="#14110f" stroke-width="3" stroke-linecap="round"/><circle cx="116" cy="49" r="4" fill="#14110f"/></svg></div>' +
     '<div class="bd"><div class="eyebrow">Know More Academy</div><h3>Your Track B lessons live here</h3><p>Every session, day by day: the lesson, the slides and your workbook pages. Review what we covered ' + (Date.now() >= R1_END ? 'any time, and share it with your pod.' : 'and get ready for Saturday.') + '</p></div>' +
     '<a class="btn gold" href="' + ACADEMY + '" target="_blank" rel="noopener">Open the Academy</a></section>';
 }
+var LAB_OPENS = { '32': 'Sat 12 PM', '33': 'Sat 8 AM', '34': 'Sat 8 AM' };
 function labsSection() {
-  return '<section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">This week\'s labs</h2><span class="muted">Solo or side by side with your pod | 40 points each, counted when you finish</span></div><div class="rowx">' +
+  return '<section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">Weekend 2 labs</h2><span class="muted">Day 3 | 40 points each, counted when you finish</span></div><div class="rowx">' +
+    labCard('32', 'My portfolio project', 'Sat night', 'In pairs. Scope it, build it, show your partner, name the gap. Due Sunday 9:00 AM. Fills in My strongest build.') +
+    labCard('33', 'My delegation map', 15, 'Live in the room on your phone. Put 8 of your own tasks in three columns, then move one to the right this week.') +
+    labCard('34', 'Two lines and a bullet', 20, 'Saturday night. Pick a job posting, write a summary line and one project bullet, then read it aloud. Due Sunday 9:00 AM.') + '</div></section><section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">Weekend 1 labs</h2><span class="muted">Solo or side by side with your pod | 40 points each, counted when you finish</span></div><div class="rowx">' +
     labCard('23', 'Meet the characters', 30, 'Meet four AI tools as characters, predict which one fits the job you do most, then test your prediction.') +
     labCard('24', 'Put the characters on trial', 45, 'One prompt, three tools, no edits. VERIFY one fact from each, score them, then name your own cast.') + '</div></section>';
 }
 
 function lbView() { if (!HUB) return loadHub(lbView);
-  var done = ['23', '24'].filter(function (n) { return HUB.labs['l' + n] && HUB.labs['l' + n].done; }).length;
-  var h = '<section class="hero"><div style="flex:1 1 480px"><div class="eyebrow" style="color:#ffbb00">This week | Solo or with your pod</div><h1>Labs</h1><p>Run each lab on your own or side by side with your pod, just like we would in the room. Finish a lab and its 40 points count right away. Your Lab 2.4 cast fills in My cast in your Proof Packet.</p></div>' +
-    '<div class="row" style="gap:12px"><div class="hstat"><div class="k">Labs finished</div><div class="v">' + done + ' of 2</div><div class="s">40 points each</div></div><div class="hstat"><div class="k">Time</div><div class="v">About 75 min</div><div class="s">Both labs together</div></div></div></section>';
+  var done = ['23', '24', '32', '33', '34'].filter(function (n) { return HUB.labs['l' + n] && HUB.labs['l' + n].done; }).length;
+  var h = '<section class="hero"><div style="flex:1 1 480px"><div class="eyebrow" style="color:#ffbb00">This week | Solo or with your pod</div><h1>Labs</h1><p>Run each lab on your own, with your pod, or with your partner, just like we do in the room. Finish a lab and its 40 points count right away. Lab 2.4 fills in My cast and Lab 3.2 fills in My strongest build in your Proof Packet.</p></div>' +
+    '<div class="row" style="gap:12px"><div class="hstat"><div class="k">Labs finished</div><div class="v">' + done + ' of 5</div><div class="s">40 points each</div></div><div class="hstat"><div class="k">Weekend 2</div><div class="v">3 new labs</div><div class="s">Open Saturday in the room</div></div></div></section>';
   h += labsSection();
   var LART = {
     cast: '<svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><g stroke="#14110f" stroke-width="2.5"><circle cx="30" cy="42" r="13" fill="#45c4a8"/><circle cx="62" cy="42" r="13" fill="#ffbb00"/><circle cx="94" cy="42" r="13" fill="#f6e7e8"/><circle cx="126" cy="42" r="13" fill="#fff"/></g><g fill="none" stroke="#14110f" stroke-width="2.5" stroke-linecap="round"><path d="M14 86c0-12 7-20 16-20s16 8 16 20M46 86c0-12 7-20 16-20s16 8 16 20M78 86c0-12 7-20 16-20s16 8 16 20M110 86c0-12 7-20 16-20s16 8 16 20"/></g><circle cx="62" cy="14" r="9" fill="#14110f"/><text x="62" y="18.5" text-anchor="middle" font-family="Archivo,Arial" font-weight="800" font-size="13" fill="#ffbb00">?</text></svg>',
@@ -398,7 +403,8 @@ function ckForm(v) {
     opt('o_mod', g('o_mod', v.modules > 0), 'Google course modules', '<label for="mods">How many modules?</label><input id="mods" type="text" inputmode="numeric" style="max-width:140px" value="' + ppEsc(g('mods', v.modules || '')) + '">') +
     opt('o_course', g('o_course', (v.courses || []).length > 0), 'A whole Google course', courses) +
     opt('gem', g('gem', v.gemini), 'A Gemini lab') +
-    opt('o_lab', g('o_lab', false), 'Lab 2.3 or 2.4', '<p class="muted" style="margin:0">Finish the labs on their own pages and your 40 points count automatically: <a href="#" data-go="lab23">Lab 2.3</a> | <a href="#" data-go="lab24">Lab 2.4</a></p>') +
+    opt('asst', g('asst', v.asst), 'Optional lab: I set up my own assistant (workbook page 24)', '<p class="muted" style="margin:0">15 points, once. Show it in your proof: a screenshot of your assistant\'s instructions or a link.</p>') +
+    opt('o_lab', g('o_lab', false), 'A BMAI lab (2.3, 2.4, 3.2, 3.3 or 3.4)', '<p class="muted" style="margin:0">Finish the labs on their own pages and your 40 points count automatically: <a href="#" data-go="lb">Open Labs</a></p>') +
     opt('o_help', g('o_help', !!v.helped), 'I helped a brother get unstuck', '<label for="help">His first name</label><input id="help" type="text" value="' + ppEsc(g('help', v.helped || '')) + '">') +
     opt('cert', g('cert', v.cert), 'I earned the full Google AI Professional Certificate', '<label for="certl">Certificate link</label><input id="certl" type="url" value="' + ppEsc(g('certl', v.certLink || '')) + '">') +
     opt('rest', g('rest', v.rest), 'Today is my rest day (keeps your streak, once a week)') + '</div>';
@@ -407,7 +413,7 @@ function ckForm(v) {
     [['photo', 'Photo'], ['link', 'Link'], ['file', 'File'], ['video', 'Video']].map(function (x) { return '<button type="button" class="pbtn" data-pm="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
     '<div id="lnkrow" style="display:' + (link ? 'block' : 'none') + ';margin-top:10px"><label for="lnk">Paste the link (Coursera progress, a certificate, your work)</label><input id="lnk" type="url" placeholder="https://" value="' + ppEsc(link) + '"></div>' +
     shareNote() + '<input id="chup" type="file" multiple style="display:none"><div class="files" id="chfiles">' + CHFILES.map(function (f) { return '<div class="file"><span>' + ppEsc(f.name) + '</span><span class="muted">attached</span></div>'; }).join('') + '</div><div id="chupmsg"></div>' +
-    '<div class="q"><label for="take" style="font-size:16px">3. One thing you learned today</label></div><textarea id="take" style="min-height:64px">' + ppEsc(g('take', v.takeaway || '')) + '</textarea>' +
+    '<div class="q"><label for="take" style="font-size:16px">' + (HUB.today === '2026-12-19' ? '3. Day 3 reflection (workbook page 24): What did I build today that I will use on Monday?' : '3. One thing you learned today') + '</label></div><textarea id="take" style="min-height:64px">' + ppEsc(g('take', v.takeaway || '')) + '</textarea>' +
     '<div class="q"><label for="stuck" style="font-size:16px">4. Stuck on anything? (optional)</label></div><input id="stuck" type="text" placeholder="Tell us and a facilitator will reach out" value="' + ppEsc(g('stuck', v.stuck || '')) + '"></div>' +
     '<div class="row" style="margin-top:20px"><button class="btn gold" id="cksub" style="min-width:200px">Check In</button><span id="chmsg" class="muted">Points post after a facilitator checks your proof tonight.</span></div>';
   return '<div class="ckhead"><div class="k">Study Challenge | ' + new Date(HUB.today + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + '</div><h1>Daily check-in</h1><p>About 2 minutes. Due by 8 PM to count today. Your answers save on this device as you type.</p></div>' + h;
@@ -418,12 +424,12 @@ function ckBind() {
   var sync = function () {
     subs.forEach(function (id) { var s = $(id + '_s'); if (s) s.style.display = $(id).checked ? 'block' : 'none'; });
     var r = $('rest').checked; $('work').style.opacity = r ? .4 : 1; $('work').style.pointerEvents = r ? 'none' : 'auto';
-    ['o_mod', 'o_course', 'gem', 'o_lab', 'o_help', 'cert'].forEach(function (id) { $(id).disabled = r; });
+    ['o_mod', 'o_course', 'gem', 'asst', 'o_lab', 'o_help', 'cert'].forEach(function (id) { $(id).disabled = r; });
     [].forEach.call(document.querySelectorAll('[data-course]'), function (x) { x.parentNode.classList.toggle('on', x.checked); });
   };
   var save = function () {
     var o = { courses: [].map.call(document.querySelectorAll('[data-course]:checked'), function (x) { return x.getAttribute('data-course'); }) };
-    ['o_mod', 'o_course', 'gem', 'o_lab', 'o_help', 'cert', 'rest'].forEach(function (id) { o[id] = $(id).checked; });
+    ['o_mod', 'o_course', 'gem', 'asst', 'o_lab', 'o_help', 'cert', 'rest'].forEach(function (id) { o[id] = $(id).checked; });
     ['mods', 'help', 'certl', 'lnk', 'take', 'stuck'].forEach(function (id) { o[id] = $(id).value; });
     ppStore(dk, JSON.stringify(o));
   };
@@ -448,10 +454,10 @@ function ckBind() {
     var b = this, msg = $('chmsg'), isRest = $('rest').checked;
     var data = { rest: isRest, modules: $('o_mod').checked ? $('mods').value : 0, helped: $('o_help').checked ? $('help').value.trim() : '',
       courses: $('o_course').checked ? [].map.call(document.querySelectorAll('[data-course]:checked'), function (x) { return x.getAttribute('data-course'); }) : [],
-      lab23: false, lab24: false, gemini: $('gem').checked, cert: $('cert').checked, certLink: $('certl').value.trim(),
+      lab23: false, lab24: false, gemini: $('gem').checked, asst: $('asst').checked, cert: $('cert').checked, certLink: $('certl').value.trim(),
       link: $('lnk').value.trim(), takeaway: $('take').value.trim(), stuck: $('stuck').value.trim() };
     if (!isRest && !data.link && !CHFILES.length) { msg.innerHTML = '<span style="color:#4a2023">Add your proof first: a photo, link, file or video.</span>'; return; }
-    if (!isRest && data.takeaway.length < 5) { msg.innerHTML = '<span style="color:#4a2023">Add one thing you learned first.</span>'; return; }
+    if (!isRest && data.takeaway.length < 5) { msg.innerHTML = '<span style="color:#4a2023">' + (HUB.today === '2026-12-19' ? 'Add your Day 3 reflection first.' : 'Add one thing you learned first.') + '</span>'; return; }
     b.disabled = true; msg.innerHTML = '<span class="spin"></span> Saving...';
     ppCall('checkin', [T, data]).then(function () { ppStore(dk, null); return ppCall('hub', [T]); }).then(function (h) { HUB = h; ckRender(); window.scrollTo({ top: 0, behavior: 'smooth' }); })
       .catch(function (e) { b.disabled = false; msg.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; });
@@ -1008,7 +1014,8 @@ function labView(n) {
   var step = function (k, title, body) { return '<div class="labstep"><div class="k">' + k + '</div><h3>' + title + '</h3>' + body + '</div>'; };
   var h = '<section class="box"><a href="#" data-go="lb" style="font-weight:700;font-size:14px">&larr; Back to Labs</a>';
   if (LAB.back) h += '<div style="margin-top:14px;border-left:5px solid #9c2b2b;background:#fbeceb;border-radius:8px;padding:12px 14px;font-size:15px;line-height:22px"><b>A facilitator sent this lab back.</b> ' + ppEsc(LAB.back.note) + '<br><span style="font-size:14px">Update your answers and click Finish again. Your 40 points come right back.</span></div>';
-  if (n === '23') {
+  if (n.charAt(0) === '3') h += labW2(n, f, v, step);
+  else if (n === '23') {
     h += '<div class="eyebrow" style="margin-top:12px">Lab 2.3 | About 30 minutes | Solo or with your pod</div><h1 style="font-size:32px;margin-top:4px">Meet the characters</h1><p class="sub">Four AI tools, cast as the team you would hand work to. Pick the job you do most, predict which character fits it, then test your prediction. Your answers save as you go.</p>' +
       '<div class="row" style="gap:12px;align-items:center;margin:4px 0 14px;padding:12px 14px;border:1px solid #ded9d1;border-radius:8px;background:#fff4d6"><svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="#14110f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h13l6 6v22H9z"/><path d="M22 4v6h6"/><path d="M18 15v10M14 21l4 4 4-4"/></svg><div style="flex:1 1 220px"><b>Workbook page 16: Meet the Characters</b><div class="muted" style="font-size:13px">The cast, your prediction and your cast table on one fillable page. Keep it handy for Lab 2.4.</div></div><a class="rbtn" href="/pp/BMAI-Meet-the-Characters-Workbook-p16.pdf" target="_blank" rel="noopener" download>' + ICON.dl + 'Download PDF</a></div>' +
       step('Frame | Step 1', 'Meet the cast', cast) +
@@ -1031,11 +1038,80 @@ function labView(n) {
       step('Anchor | Step 4', 'What surprised you?', '<textarea id="learn" data-lf="learn" style="min-height:64px;margin-top:8px" placeholder="Optional: one line to bring to Saturday">' + v('learn') + '</textarea>');
   }
   h += '<div class="row" style="margin-top:22px">' + (done ? '<span class="tag" style="background:#d8efe8;color:#0b4f41;font-size:14px;padding:10px 14px">Finished | +40 points counted</span><button class="btn line" id="lsv">Save Changes</button>' : '<button class="btn gold" id="lfin">Finish Lab | +40</button><button class="btn line" id="lsv">Save Progress</button>') + '<span id="lmsg" class="muted"></span></div></section>';
-  app.innerHTML = tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; bindShell(); labBind();
+  if (n === '32') h += pairBox();
+  app.innerHTML = tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; bindShell(); labBind(); if (n === '32') pairBind(); if (n === '33') dmBind();
+}
+/* ================= Weekend 2: Labs 3.2, 3.3 and 3.4 ================= */
+var POSTINGS = {
+  a: { title: 'Program Coordinator', org: 'Community nonprofit, Indianapolis | Full time', items: ['Coordinate schedules, events and partner follow-ups for a youth and family program', 'Write clear emails, flyers and a monthly report for staff and funders', 'Keep participant records accurate in spreadsheets and our case system', 'Find ways to save the team time on routine work'], nice: 'Comfortable using AI tools like ChatGPT or Copilot to draft, summarize and organize, and checks the output before it goes out.' },
+  b: { title: 'Customer Support Specialist', org: 'Regional logistics company, Indianapolis | Full time', items: ['Answer customer questions about orders and deliveries by phone, email and chat', 'Write clear, friendly replies and document every case', 'Spot patterns in customer issues and share them with the team', 'Help build and update help articles and reply templates'], nice: 'Uses AI tools to draft replies, summarize calls and find answers fast, while protecting customer information.' }
+};
+function labW2(n, f, v, step) {
+  var h = '', chk = function (k, label) { return '<label class="opt" style="margin-top:10px"><input type="checkbox" data-lf="' + k + '"' + (f[k] ? ' checked' : '') + '> ' + label + '</label>'; };
+  if (n === '32') {
+    var P = HUB.p32 || { choices: [] }, ok = LAB.ok, fb = LAB.fb, pn = P.partner ? ppEsc(P.partner.name) : '';
+    var pick = '<div class="grid"><div><label for="ppick">My partner</label><select id="ppick"><option value="">Pick from the cohort</option>' + (P.choices || []).map(function (c) { return '<option value="' + ppEsc(c.id) + '"' + (P.partner && P.partner.id === c.id ? ' selected' : '') + '>' + ppEsc(c.name) + '</option>'; }).join('') + '</select></div><div style="display:flex;align-items:flex-end"><button type="button" class="btn line" id="psave" style="height:44px">Save Partner</button></div></div><div id="pmsg" class="muted" style="margin-top:6px"></div>' +
+      (P.partner ? '<p class="sub" style="margin-top:8px">Your partner is <b>' + pn + '</b>.' + (P.theirsPicked ? ' He picked ' + ppEsc(P.theirsPicked) + ' as his partner, so he can\'t see your project yet. Ask him to pick you too, or pick someone else. A facilitator can also pair you up.' : ' His project shows at the bottom of this page so you can sign off and write back.') + '</p>' : '<p class="muted" style="margin-top:8px">No partner yet? Pick someone from the cohort, or a facilitator will assign one.</p>');
+    var okLine = ok ? '<div class="note" style="margin-top:10px"><b>' + pn + ' signed off your scope.</b></div>' : P.partner ? '<p class="muted" style="margin-top:10px">Waiting for ' + pn + ' to sign off your scope.</p>' : '';
+    var fbLine = fb ? '<div class="note" style="margin-top:10px"><b>From ' + ppEsc(fb.by) + ':</b><br><b>Strength:</b> ' + ppEsc(fb.strength) + '<br><b>What was hard?</b> ' + ppEsc(fb.hard) + '</div>' : P.partner ? '<p class="muted" style="margin-top:10px">' + pn + '\'s strength and question show here after your share.</p>' : '';
+    h += '<div class="eyebrow" style="margin-top:12px">Lab 3.2 | In pairs | Due Sunday 9:00 AM | 40 points</div><h1 style="font-size:32px;margin-top:4px">My portfolio project</h1><p class="sub">Build one real thing tonight. Scope it with your partner, build it, show him for 60 seconds, then name the one thing still missing. Finishing fills in <b>My strongest build</b> in your Proof Packet while it is still a draft. Bring it Sunday: we show projects in the room at 9:40.</p>' +
+      step('Step 1', 'Pick your partner', pick) +
+      step('Frame | Step 2', 'Scope it', '<div class="grid"><div class="full"><label for="what">What I\'m building</label><input id="what" data-lf="what" type="text" placeholder="Example: a reply-template helper for my front desk" value="' + v('what') + '"></div><div class="full"><label for="who">Who it\'s for, and the problem it solves</label><input id="who" data-lf="who" type="text" placeholder="Example: our two front-desk staff, who answer the same five questions all day" value="' + v('who') + '"></div><div class="full"><label for="cut">Cut it down: what I can finish tonight</label><textarea id="cut" data-lf="cut" style="min-height:64px" placeholder="The smallest version that works">' + v('cut') + '</textarea></div></div>' + okLine) +
+      step('Facilitate Action | Step 3', 'Build it', '<p class="sub">Share a link, a screenshot or an upload of what you built.</p><div class="grid"><div class="full"><label for="link">Link to it</label><input id="link" data-lf="link" type="url" placeholder="https://" value="' + v('link') + '"></div></div>' + labFiles()) +
+      step('Step 4', 'Show my partner', '<p class="sub">A 60-second share, by call or in person. He writes back one strength and one "what was hard?" question.</p>' + chk('shared', 'I showed my partner my project') + fbLine) +
+      step('Debrief | Step 5', 'Name the gap', '<label for="gap" style="margin-top:8px">The one thing still missing</label><input id="gap" data-lf="gap" type="text" value="' + v('gap') + '">');
+  } else if (n === '33') {
+    var COLS = [['me', 'Do it myself'], ['draft', 'Let it draft, I check'], ['run', 'Let it run']];
+    var rows = [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) {
+      return '<div class="dmrow"><span class="dmn">' + i + '</span><input id="t' + i + '" data-lf="t' + i + '" type="text" placeholder="' + ['Answer client emails', 'Write the weekly report', 'Schedule meetings', 'Research a vendor', 'Make the team flyer', 'Take meeting notes', 'Update the spreadsheet', 'Plan next week'][i - 1] + '" value="' + v('t' + i) + '" aria-label="Task ' + i + '"><div class="dmcols" role="radiogroup" aria-label="Column for task ' + i + '">' +
+        COLS.map(function (c) { return '<label class="dmc' + (f['c' + i] === c[0] ? ' on' : '') + '"><input type="radio" name="c' + i + '" data-lf="c' + i + '" value="' + c[0] + '"' + (f['c' + i] === c[0] ? ' checked' : '') + '>' + c[1] + '</label>'; }).join('') + '</div></div>';
+    }).join('');
+    h += '<div class="eyebrow" style="margin-top:12px">Lab 3.3 | Live in the room | About 15 minutes | 40 points</div><h1 style="font-size:32px;margin-top:4px">My delegation map</h1><p class="sub">Eight tasks from your own work, each in one of three columns. Then pick one you will move one column to the right this week.</p>' +
+      '<style>.dmrow{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px 10px;align-items:center;padding:12px 0;border-top:1px solid #e3ded5}.dmn{font-family:Archivo,Arial;font-weight:800;color:#0f6b58;font-size:18px}.dmcols{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}.dmc{position:relative;border:1.5px solid #c3bcb1;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:600;cursor:pointer;background:#fff;display:inline-flex;align-items:center}.dmc input{position:absolute;opacity:0;width:1px;height:1px}.dmc.on{background:#14110f;border-color:#14110f;color:#ffbb00}@media(min-width:760px){.dmrow{grid-template-columns:28px minmax(0,1fr) auto}.dmcols{grid-column:auto}}</style>' +
+      step('Step 1', 'Place 8 of your own tasks', '<p class="sub"><b>Do it myself:</b> AI stays out. <b>Let it draft, I check:</b> AI writes, you VERIFY. <b>Let it run:</b> AI handles it, you spot-check.</p>' + rows) +
+      step('Anchor | Step 2', 'Move one task one column to the right this week', '<label for="move" style="margin-top:8px">The task I will move</label><select id="move" data-lf="move"><option value="">Pick one task</option>' + [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return '<option value="' + i + '"' + (String(f.move) === String(i) ? ' selected' : '') + '>Task ' + i + (f['t' + i] ? ': ' + ppEsc(f['t' + i]) : '') + '</option>'; }).join('') + '</select><p class="muted" id="mvto" style="margin-top:6px"></p>');
+  } else {
+    var card = function (k) { var p = POSTINGS[k]; return '<label class="pstc' + (f.post === k ? ' on' : '') + '"><input type="radio" name="post" data-lf="post" value="' + k + '"' + (f.post === k ? ' checked' : '') + '><div class="eyebrow">Posting ' + k.toUpperCase() + '</div><h3>' + p.title + '</h3><div class="muted" style="font-size:13px">' + p.org + '</div><ul>' + p.items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><p style="margin:6px 0 0;font-size:14px"><b>Nice to have:</b> ' + p.nice + '</p></label>'; };
+    h += '<div class="eyebrow" style="margin-top:12px">Lab 3.4 | Saturday night | Due Sunday 9:00 AM | 40 points</div><h1 style="font-size:32px;margin-top:4px">Two lines and a bullet</h1><p class="sub">Write the two lines a hiring manager reads first: a summary line and one project bullet, aimed at a real job. Sunday we use them for the interview question.</p>' +
+      '<style>.pstc{position:relative;display:block;border:2px solid #e3ded5;border-radius:12px;padding:14px 16px;background:#fff;cursor:pointer;flex:1 1 300px}.pstc.on{border-color:#0f6b58;box-shadow:0 0 0 3px rgba(15,107,88,.15)}.pstc input{position:absolute;opacity:0;width:1px;height:1px}.pstc h3{font-size:18px;margin:2px 0}.pstc ul{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:20px}</style>' +
+      step('Step 1', 'Pick a job posting', '<div class="rowx" style="margin-top:8px">' + card('a') + card('b') + '</div><label class="opt" style="margin-top:12px"><input type="radio" name="post" data-lf="post" value="own"' + (f.post === 'own' ? ' checked' : '') + '> I\'ll use a real posting I found</label><div id="ownwrap" style="display:' + (f.post === 'own' ? 'block' : 'none') + '"><label for="ownpost">Paste the posting</label><textarea id="ownpost" data-lf="ownpost" style="min-height:90px">' + v('ownpost') + '</textarea></div>') +
+      step('Step 2', 'Write your summary line', '<p class="sub">One line: who you are, how you use AI, and the result. Aim it at the posting.</p><input id="summary" data-lf="summary" type="text" maxlength="220" placeholder="Example: Operations pro who uses AI to cut routine admin in half, and checks every output before it goes out." value="' + v('summary') + '">') +
+      step('Step 3', 'Write one project bullet', '<p class="sub">Start with a verb. Name what you built, the tool and the result. Your Lab 3.2 project works well here.</p><input id="bullet" data-lf="bullet" type="text" maxlength="260" placeholder="Example: Built a reply-template helper in ChatGPT that answers our five most common questions, saving the front desk about an hour a day." value="' + v('bullet') + '">') +
+      step('Anchor | Step 4', 'Read it aloud', '<p class="sub">Say both lines out loud. If a word isn\'t one you would say, change it.</p>' + chk('aloud', 'I read both lines out loud and they sound like me'));
+  }
+  return h;
+}
+function pairBox() {
+  var P = HUB.p32 || {}, t = P.theirs; if (!P.partner || !t) return '';
+  var pn = ppEsc(P.partner.name), fb = t.fb || {};
+  return '<section class="box" id="pairbox" style="margin-top:18px"><div class="eyebrow">Your partner\'s project</div><h2 style="font-size:24px;margin-top:4px">' + pn + '</h2>' +
+    '<div class="grid" style="margin-top:10px"><div class="full"><b>Building:</b> ' + (t.what ? ppEsc(t.what) : '<span class="muted">Not written yet</span>') + '</div><div class="full"><b>For:</b> ' + (t.who ? ppEsc(t.who) : '<span class="muted">Not written yet</span>') + '</div><div class="full"><b>Tonight\'s cut:</b> ' + (t.cut ? ppEsc(t.cut) : '<span class="muted">Not written yet</span>') + '</div>' + (t.link ? '<div class="full"><b>Link:</b> <a href="' + ppEsc(t.link) + '" target="_blank" rel="noopener">' + ppEsc(t.link) + '</a></div>' : '') + (t.files ? '<div class="full muted">' + t.files + ' upload' + (t.files === 1 ? '' : 's') + ' attached</div>' : '') + '</div>' +
+    '<div class="row" style="margin-top:14px;gap:10px;align-items:center">' + (t.ok ? '<span class="tag" style="background:#d8efe8;color:#0b4f41">You signed off his scope</span><button type="button" class="btn line" id="punok" style="height:40px">Undo</button>' : '<button type="button" class="btn gold" id="pok" style="height:44px">Sign Off Scope</button><span class="muted">Is it real, and small enough to finish tonight?</span>') + '</div>' +
+    '<div class="labstep" style="margin-top:16px"><div class="k">After his 60-second share</div><h3>Write back</h3><label for="pfs">One strength</label><input id="pfs" type="text" value="' + ppEsc(fb.strength || '') + '"><label for="pfh" style="margin-top:10px">One "what was hard?" question</label><input id="pfh" type="text" placeholder="Example: What was the hardest part to get the AI to do right?" value="' + ppEsc(fb.hard || '') + '"><div class="row" style="margin-top:10px;gap:10px"><button type="button" class="btn gold" id="pfsend" style="height:44px">' + (t.fb ? 'Update Feedback' : 'Send Feedback') + '</button><span id="pfmsg" class="muted">' + (t.fb ? 'Sent. He sees it on his lab.' : '') + '</span></div></div></section>';
+}
+function pairBind() {
+  var $ = function (id) { return document.getElementById(id); };
+  var refresh = function () { return ppCall('hub', [T]).then(function (h) { HUB = h; labView('32'); }); };
+  var ps = $('psave'); if (ps) ps.onclick = function () { var m = $('pmsg'); m.innerHTML = '<span class="spin"></span> Saving...'; ppCall('labPartner', [T, $('ppick').value]).then(refresh).catch(function (e) { m.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; }); };
+  var act = function (kind, data) { var m = $('pfmsg'); if (m) m.innerHTML = '<span class="spin"></span> Saving...'; return ppCall('labPartnerAct', [T, kind, data || {}]).then(refresh).catch(function (e) { if (m) m.innerHTML = '<span style="color:#4a2023">' + ppEsc(e.message) + '</span>'; var b = $('pok'); if (b) b.disabled = false; }); };
+  var ok = $('pok'); if (ok) ok.onclick = function () { ok.disabled = true; act('ok'); };
+  var un = $('punok'); if (un) un.onclick = function () { act('unok'); };
+  var fs = $('pfsend'); if (fs) fs.onclick = function () { act('fb', { strength: $('pfs').value, hard: $('pfh').value }); };
+}
+function dmBind() {
+  var nm = { me: 'Let it draft, I check', draft: 'Let it run' }, box = app.querySelector('.box');
+  var upd = function () {
+    [].forEach.call(document.querySelectorAll('.dmc'), function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
+    var sel = document.getElementById('move'), i = sel.value, cur = i ? (document.querySelector('[name="c' + i + '"]:checked') || {}).value : '';
+    [].forEach.call(sel.options, function (o) { if (o.value) { var t = document.getElementById('t' + o.value).value.trim(); o.textContent = 'Task ' + o.value + (t ? ': ' + t : ''); } });
+    document.getElementById('mvto').textContent = !i ? '' : cur === 'run' ? 'That one is already in Let it run. Pick a task you can move to the right.' : cur ? 'This week it moves to: ' + nm[cur] + '.' : 'Put this task in a column first.';
+  };
+  box.addEventListener('change', upd); box.addEventListener('input', upd); upd();
 }
 function labFiles() { return shareNote() + '<div class="files" id="lfiles">' + (LAB.files || []).map(function (x) { return '<div class="file"><span>' + ppEsc(x.name) + '</span><span class="muted">attached</span></div>'; }).join('') + '</div><label class="drop" style="margin-top:8px" for="lup">Add a screenshot or photo (optional)<input id="lup" type="file" accept="image/*,.pdf" multiple style="display:none"></label><div id="lupmsg"></div>'; }
 function labData() {
-  var o = {}; [].forEach.call(document.querySelectorAll('[data-lf]'), function (e) { o[e.getAttribute('data-lf')] = e.value.trim(); });
+  var o = {}; [].forEach.call(document.querySelectorAll('[data-lf]'), function (e) { var k = e.getAttribute('data-lf'); if (e.type === 'checkbox') o[k] = e.checked ? 'yes' : ''; else if (e.type === 'radio') { if (e.checked) o[k] = e.value; else if (!(k in o)) o[k] = ''; } else o[k] = e.value.trim(); });
+  if (LABN.charAt(0) === '3') return o;
   [1, 2, 3].forEach(function (i) { var b = document.querySelector('[data-sc^="' + i + ':"].on'); if (b) o['score' + i] = b.getAttribute('data-sc').split(':')[1]; });
   var pre = LABN === '23' ? 'p' : 'q', parts = [['Context', pre + 'c'], ['Role', pre + 'r'], ['Ask', pre + 'a'], ['Format', pre + 'fm'], ['Tone', pre + 'tn']];
   o.prompt = parts.filter(function (x) { return o[x[1]]; }).map(function (x) { return x[0] + ': ' + o[x[1]]; }).join('\n');
@@ -1052,7 +1128,7 @@ function labBind() {
   pv();
   var box = app.querySelector('.box');
   box.addEventListener('input', function () { pv(); clearTimeout(timer); timer = setTimeout(function () { save(false); }, 1500); });
-  box.addEventListener('change', function () { clearTimeout(timer); timer = setTimeout(function () { save(false); }, 600); });
+  box.addEventListener('change', function () { var ow = document.getElementById('ownwrap'); if (ow) { ow.style.display = (document.querySelector('[data-lf="post"]:checked') || {}).value === 'own' ? 'block' : 'none'; [].forEach.call(document.querySelectorAll('.pstc'), function (c) { c.classList.toggle('on', c.querySelector('input').checked); }); } clearTimeout(timer); timer = setTimeout(function () { save(false); }, 600); });
   [].forEach.call(document.querySelectorAll('[data-sc]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-sc').split(':')[0]; [].forEach.call(document.querySelectorAll('[data-sc^="' + a + ':"]'), function (x) { x.classList.toggle('on', x === b); }); clearTimeout(timer); timer = setTimeout(function () { save(false); }, 600); }; });
   var cp = document.getElementById('cpp'); if (cp) cp.onclick = function () { navigator.clipboard.writeText(labData().prompt); cp.textContent = 'Copied'; };
   document.getElementById('lsv').onclick = function () { clearTimeout(timer); save(false); };
