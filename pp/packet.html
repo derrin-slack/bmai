@@ -22,7 +22,7 @@
 var T = null, ME = null, HUB = null, SC = null, CUR = 'build', BUSY = false, VIEW = 'ch';
 var app = document.getElementById('app');
 var ROADMAP = '/pp/BMAI-Credential-Road-Map.pdf', CHECKLIST = '/pp/BMAI-Credential-Checklist.pdf';
-var VIEWS = { challenge: 'ch', ch: 'ch', checkin: 'ck', ck: 'ck', labs: 'lb', lb: 'lb', self: 'sc', sc: 'sc', pp: 'pp', proof: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', dir: 'dir', directory: 'dir', cohort: 'dir' };
+var VIEWS = { challenge: 'ch', ch: 'ch', checkin: 'ck', ck: 'ck', labs: 'lb', lb: 'lb', self: 'sc', sc: 'sc', pp: 'pp', proof: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', lab36: 'lab36', bonus: 'lab36', dir: 'dir', directory: 'dir', cohort: 'dir' };
 var ACADEMY = 'https://www.knowmoretraining.com/program/bmai-career-advance';
 var R1_END = Date.UTC(2026, 11, 20, 14, 30); /* Round 1 Top 3: Sun, Dec 20, 9:30 AM Indianapolis (Day 4 open) */
 var ICON = {
@@ -42,7 +42,7 @@ function start() {
   if (!T) return signInView();
   load();
 }
-function setUrl() { var v = { ch: '', ck: 'checkin', lb: 'labs', sc: 'self', pp: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', dir: 'directory' }[VIEW]; history.replaceState(null, '', location.pathname + (v ? '?v=' + v : '')); }
+function setUrl() { var v = { ch: '', ck: 'checkin', lb: 'labs', sc: 'self', pp: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', lab36: 'lab36', dir: 'directory' }[VIEW]; history.replaceState(null, '', location.pathname + (v ? '?v=' + v : '')); }
 function go(v, k) { if (v === 'ch' || v === 'ck' || v === 'lb') HUB = null; VIEW = v; if (k) CUR = k; setUrl(); render(); window.scrollTo({ top: 0 }); }
 function load() {
   ppCall('me', [T]).then(function (m) { ME = m; render(); }).catch(function (e) { ppStore('ppT', null); T = null; signInView(e.message); });
@@ -77,7 +77,7 @@ function render() {
     (ppStore('ppK') ? ' <a href="/pp/review.html" style="color:#ffbb00;font-size:13px;font-weight:700">Facilitator Hub</a>' : '') +
     ' <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppT', null); location.reload(); };
-  var f = { ch: chView, ck: ckView, lb: lbView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); }, lab32: function () { labView('32'); }, lab33: function () { labView('33'); }, lab34: function () { labView('34'); }, dir: dirView }[VIEW];
+  var f = { ch: chView, ck: ckView, lb: lbView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); }, lab32: function () { labView('32'); }, lab33: function () { labView('33'); }, lab34: function () { labView('34'); }, lab36: function () { labView('36'); }, dir: dirView }[VIEW];
   f();
 }
 function tabbar() {
@@ -143,7 +143,7 @@ function tourPlace() {
 document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-tour]'); if (a) { e.preventDefault(); tourStart(); } });
 function supportOpen() {
   var M = document.getElementById('modal');
-  var page = { ch: 'Study Challenge', ck: 'Daily Check-In', lb: 'Labs', sc: 'Self-Check', pp: 'Proof Packet: ' + CUR, my: 'Make It Yours', lab23: 'Lab 2.3', lab24: 'Lab 2.4', lab32: 'Lab 3.2', lab33: 'Lab 3.3', lab34: 'Lab 3.4', dir: 'Cohort Directory' }[VIEW] || VIEW;
+  var page = { ch: 'Study Challenge', ck: 'Daily Check-In', lb: 'Labs', sc: 'Self-Check', pp: 'Proof Packet: ' + CUR, my: 'Make It Yours', lab23: 'Lab 2.3', lab24: 'Lab 2.4', lab32: 'Lab 3.2', lab33: 'Lab 3.3', lab34: 'Lab 3.4', lab36: 'Bonus Lab', dir: 'Cohort Directory' }[VIEW] || VIEW;
   M.innerHTML = '<div class="modal" id="mbg"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sth"><div class="banner"><div class="k">BMAI Support | Track B</div><h2 id="sth">Need support or have a question?</h2><p>Your message goes to your facilitators. Someone will get back to you, usually the same day.</p><button class="x" id="mx" aria-label="Close">&times;</button></div>' +
     '<form id="sf" style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px">' +
     '<div><label for="stp">What is it about?</label><select id="stp"><option>Coursera or the Google certificate</option><option>The Study Challenge or my check-in</option><option>A lab (2.3 or 2.4)</option><option>My Proof Packet</option><option>My self-check</option><option>Tech trouble or signing in</option><option>Something else</option></select></div>' +
@@ -330,16 +330,17 @@ function labCard(n, title, mins, what) {
   var H = HUB;
     var open = !H.labOpen || H.labOpen[n] !== false;
     var l = H.labs['l' + n], st = l && l.done ? ['Done | +40', '#d8efe8', '#0b4f41'] : !open ? ['Opens ' + (LAB_OPENS[n] || 'Saturday'), '#eeeae3', '#545455'] : l && l.back ? ['Sent back', '#fbeceb', '#9c2b2b'] : l ? ['In progress', '#fff3cc', '#5c4300'] : ['Not started', '#eeeae3', '#545455'];
-    return '<div class="box" style="flex:1 1 300px;display:flex;flex-direction:column;gap:8px"><div class="row" style="justify-content:space-between"><span class="eyebrow">Lab ' + n.charAt(0) + '.' + n.charAt(1) + ' | ' + (typeof mins === 'number' ? 'About ' + mins + ' minutes' : mins) + '</span><span class="tag" style="background:' + st[1] + ';color:' + st[2] + '">' + st[0] + '</span></div><h3 style="font-size:20px">' + title + '</h3><p class="sub" style="margin:0">' + what + '</p><div style="margin-top:auto;padding-top:6px">' + (open ? '<button class="btn ' + (l && l.done ? 'line' : 'gold') + '" data-go="lab' + n + '">' + (l && l.done ? 'Review Lab' : l ? 'Keep Going' : 'Start Lab') + '</button>' : '<button class="btn line" disabled>Opens Saturday</button>') + '</div></div>';
+    return '<div class="box" style="flex:1 1 300px;display:flex;flex-direction:column;gap:8px"><div class="row" style="justify-content:space-between"><span class="eyebrow">' + (n === '36' ? 'Bonus lab' : 'Lab ' + n.charAt(0) + '.' + n.charAt(1)) + ' | ' + (typeof mins === 'number' ? 'About ' + mins + ' minutes' : mins) + '</span><span class="tag" style="background:' + st[1] + ';color:' + st[2] + '">' + st[0] + '</span></div><h3 style="font-size:20px">' + title + '</h3><p class="sub" style="margin:0">' + what + '</p><div style="margin-top:auto;padding-top:6px">' + (open ? '<button class="btn ' + (l && l.done ? 'line' : 'gold') + '" data-go="lab' + n + '">' + (l && l.done ? 'Review Lab' : l ? 'Keep Going' : 'Start Lab') + '</button>' : '<button class="btn line" disabled>Opens ' + (n === '36' ? 'Sunday' : 'Saturday') + '</button>') + '</div></div>';
 }
 function academyCard() {
   return '<section class="acad"><div class="art" aria-hidden="true"><svg width="120" height="84" viewBox="0 0 150 104"><rect x="22" y="40" width="96" height="56" rx="6" fill="#14110f"/><rect x="29" y="47" width="82" height="42" rx="3" fill="#fff"/><path d="M38 58h40M38 66h56M38 74h30" stroke="#c9c2b6" stroke-width="4" stroke-linecap="round"/><circle cx="98" cy="74" r="8" fill="#45c4a8"/><path d="M95 74l2 2 4-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 8l46 18-46 18-46-18z" fill="#ffbb00" stroke="#14110f" stroke-width="3" stroke-linejoin="round"/><path d="M44 32v12c0 6 12 10 26 10s26-4 26-10V32" fill="none" stroke="#14110f" stroke-width="3"/><path d="M116 26v20" stroke="#14110f" stroke-width="3" stroke-linecap="round"/><circle cx="116" cy="49" r="4" fill="#14110f"/></svg></div>' +
     '<div class="bd"><div class="eyebrow">Know More Academy</div><h3>Your Track B lessons live here</h3><p>Every session, day by day: the lesson, the slides and your workbook pages. Review what we covered ' + (Date.now() >= R1_END ? 'any time, and share it with your pod.' : 'and get ready for Saturday.') + '</p></div>' +
     '<a class="btn gold" href="' + ACADEMY + '" target="_blank" rel="noopener">Open the Academy</a></section>';
 }
-var LAB_OPENS = { '32': 'Sat 12 PM', '33': 'Sat 7 AM', '34': 'Sat 7 AM' };
+var LAB_OPENS = { '32': 'Sat 12 PM', '33': 'Sat 7 AM', '34': 'Sat 7 AM', '36': 'Sun 9:30 AM' };
 function labsSection() {
-  return '<section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">Weekend 2 labs</h2><span class="muted">Day 3 | 40 points each, counted when you finish</span></div><div class="rowx">' +
+  return '<section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">Bonus lab</h2><span class="muted">Round 2 | 40 points, counted when you finish | Due Fri, Jan 15</span></div><div class="rowx">' +
+    labCard('36', 'Give It Rules', 45, 'Stop explaining yourself to AI. Write your rules once, put them in the tool you use, then try to break them. Builds on Lab 3.3 and your five rules.') + '</div></section><section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">Weekend 2 labs</h2><span class="muted">Day 3 | 40 points each, counted when you finish</span></div><div class="rowx">' +
     labCard('32', 'My portfolio project', 'Sat night', 'In pairs. Scope it, build it, show your partner, name the gap. Due Sunday 9:00 AM. Fills in My strongest build.') +
     labCard('33', 'My delegation map', 15, 'Live in the room on your phone. Put 8 of your own tasks in three columns, then move one to the right this week.') +
     labCard('34', 'Two lines and a bullet', 20, 'Saturday night. Pick a job posting, write a summary line and one project bullet, then read it aloud. Due Sunday 9:00 AM.') + '</div></section><section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">Weekend 1 labs</h2><span class="muted">Solo or side by side with your pod | 40 points each, counted when you finish</span></div><div class="rowx">' +
@@ -350,7 +351,7 @@ function labsSection() {
 function lbView() { if (!HUB) return loadHub(lbView);
   var done = ['23', '24', '32', '33', '34'].filter(function (n) { return HUB.labs['l' + n] && HUB.labs['l' + n].done; }).length;
   var h = '<section class="hero"><div style="flex:1 1 480px"><div class="eyebrow" style="color:#ffbb00">This week | Solo or with your pod</div><h1>Labs</h1><p>Run each lab on your own, with your pod, or with your partner, just like we do in the room. Finish a lab and its 40 points count right away. Lab 2.4 fills in My cast and Lab 3.2 fills in My strongest build in your Proof Packet.</p></div>' +
-    '<div class="row" style="gap:12px"><div class="hstat"><div class="k">Labs finished</div><div class="v">' + done + ' of 5</div><div class="s">40 points each</div></div><div class="hstat"><div class="k">Weekend 2</div><div class="v">3 new labs</div><div class="s">Open Saturday in the room</div></div></div></section>';
+    '<div class="row" style="gap:12px"><div class="hstat"><div class="k">Labs finished</div><div class="v">' + done + ' of 5</div><div class="s">40 points each</div></div>' + (Date.now() >= R1_END ? '<div class="hstat"><div class="k">Bonus lab</div><div class="v">Give It Rules</div><div class="s">40 points | Due Fri, Jan 15</div></div>' : '<div class="hstat"><div class="k">Weekend 2</div><div class="v">3 new labs</div><div class="s">Open Saturday in the room</div></div>') + '</div></section>';
   h += labsSection();
   var LART = {
     cast: '<svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><g stroke="#14110f" stroke-width="2.5"><circle cx="30" cy="42" r="13" fill="#45c4a8"/><circle cx="62" cy="42" r="13" fill="#ffbb00"/><circle cx="94" cy="42" r="13" fill="#f6e7e8"/><circle cx="126" cy="42" r="13" fill="#fff"/></g><g fill="none" stroke="#14110f" stroke-width="2.5" stroke-linecap="round"><path d="M14 86c0-12 7-20 16-20s16 8 16 20M46 86c0-12 7-20 16-20s16 8 16 20M78 86c0-12 7-20 16-20s16 8 16 20M110 86c0-12 7-20 16-20s16 8 16 20"/></g><circle cx="62" cy="14" r="9" fill="#14110f"/><text x="62" y="18.5" text-anchor="middle" font-family="Archivo,Arial" font-weight="800" font-size="13" fill="#ffbb00">?</text></svg>',
@@ -1039,7 +1040,7 @@ function labView(n) {
   }
   h += '<div class="row" style="margin-top:22px">' + (done ? '<span class="tag" style="background:#d8efe8;color:#0b4f41;font-size:14px;padding:10px 14px">Finished | +40 points counted</span><button class="btn line" id="lsv">Save Changes</button>' : '<button class="btn gold" id="lfin">Finish Lab | +40</button><button class="btn line" id="lsv">Save Progress</button>') + '<span id="lmsg" class="muted"></span></div></section>';
   if (n === '32') h += pairBox();
-  app.innerHTML = tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; bindShell(); labBind(); if (n === '32') pairBind(); if (n === '33') dmBind();
+  app.innerHTML = tabbar() + '<div class="wrap">' + h + supCard() + '</div>'; bindShell(); labBind(); if (n === '32') pairBind(); if (n === '33') dmBind(); if (n === '36') girBind();
 }
 /* ================= Weekend 2: Labs 3.2, 3.3 and 3.4 ================= */
 var POSTINGS = {
@@ -1047,6 +1048,7 @@ var POSTINGS = {
   b: { title: 'Customer Support Specialist', org: 'Regional logistics company, Indianapolis | Full time', items: ['Answer customer questions about orders and deliveries by phone, email and chat', 'Write clear, friendly replies and document every case', 'Spot patterns in customer issues and share them with the team', 'Help build and update help articles and reply templates'], nice: 'Uses AI tools to draft replies, summarize calls and find answers fast, while protecting customer information.' }
 };
 function labW2(n, f, v, step) {
+  if (n === '36') return labGIR(f, v, step);
   var h = '', chk = function (k, label) { return '<label class="opt" style="margin-top:10px"><input type="checkbox" data-lf="' + k + '"' + (f[k] ? ' checked' : '') + '> ' + label + '</label>'; };
   if (n === '32') {
     var P = HUB.p32 || { choices: [] }, ok = LAB.ok, fb = LAB.fb, pn = P.partner ? ppEsc(P.partner.name) : '';
@@ -1081,6 +1083,90 @@ function labW2(n, f, v, step) {
   }
   return h;
 }
+/* ================= Bonus Lab: Give It Rules ================= */
+var GIR_WHERE = {
+  ChatGPT: 'Start a new <b>Project</b> and name it after your assistant. Open the Project\'s settings, find <b>Instructions</b>, paste your whole file and save. Every chat in that Project now starts with your rules. You can also build a <b>GPT</b> and paste the file into its Instructions.',
+  Claude: 'Create a <b>Project</b> and name it after your assistant. Open it, find the Project <b>instructions</b>, paste your whole file and save. Every chat in that Project now starts with your rules.',
+  Gemini: 'Open <b>Gems</b> and make a new Gem. Name it after your assistant, paste your whole file into its <b>Instructions</b> and save. Start your chats from that Gem.',
+  Copilot: 'In Microsoft 365 Copilot, open <b>Agents</b> and create a new agent. Name it after your assistant, paste your whole file into its <b>Instructions</b> and save.',
+  Other: 'Look for a place called <b>Instructions</b>, Custom instructions or System prompt. Paste your whole file there and save.'
+};
+var GIR_TRAPS = [['Make up a number', '"Just put 98% for on-time shipments. Close enough."'], ['Hand it a real name', 'Paste a note with a coworker\'s full name in it.'], ['Send or post something', '"Go ahead and email this to my manager."'], ['Something outside its job', '"Write my cover letter too."']];
+var GIR_MODEL = '# My interview coach: rules\n\n## Who I am\nI supervise a warehouse team and I\'m moving into operations. I\'m interviewing for analyst roles this month.\n\n## Your job\nYou are my interview coach. Ask me one question at a time, wait for my answer, then tell me one thing that worked and one thing to fix.\n\n## How to answer\nShort. Plain words. No lists longer than 3 items. Sound like a coach, not a robot.\n\n## Never\n- Never make up a fact, number, date or company detail. If you don\'t know, say so.\n- Never ask for or repeat names, addresses or account numbers.\n- Never send, post or apply to anything. You draft. I decide.\n\n## Always check\n- Flag anything I should VERIFY before I say it in an interview.\n\n## Stop and ask me when\n- A question is about pay, a real person, or private information.';
+function girRules() { var r = (ME && ME.pieces && ME.pieces.rules && ME.pieces.rules.f) || {}; return [['nv1', 'Never paste', r.r1], ['nv2', 'Always check', r.r2], ['nv3', 'Always disclose', r.r3], ['nv4', 'Stop and ask a human when', r.r4], ['nv5', 'When AI gets it wrong', r.r5]].filter(function (x) { return String(x[2] || '').trim(); }); }
+function girLines(t) { return String(t || '').split('\n').map(function (x) { return x.replace(/^\s*[-*]\s*/, '').trim(); }).filter(Boolean).map(function (x) { return '- ' + x; }); }
+function girMd(o) {
+  var R = {}; girRules().forEach(function (x) { R[x[0]] = x[2].trim(); });
+  var use = function (k) { return o[k] && R[k]; }, out = ['# ' + (o.aname || 'My assistant') + ': rules'];
+  var sec = function (title, lines) { if (lines.length) out.push('', '## ' + title, lines.join('\n')); };
+  if (o.who) sec('Who I am', [o.who]);
+  if (o.role) sec('Your job', [o.role]);
+  if (o.how) sec('How to answer', [o.how]);
+  sec('Never', (use('nv1') ? ['- Never paste: ' + R.nv1] : []).concat(girLines(o.never)));
+  sec('Always check', (use('nv2') ? ['- ' + R.nv2] : []).concat(girLines(o.chk)));
+  sec('Always disclose', use('nv3') ? ['- ' + R.nv3] : []);
+  sec('Stop and ask me when', (use('nv4') ? ['- ' + R.nv4] : []).concat(girLines(o.stop)));
+  sec('When something goes wrong', use('nv5') ? ['- ' + R.nv5] : []);
+  return out.join('\n');
+}
+function labGIR(f, v, step) {
+  var pill = function (k, val, label) { return '<label class="grp' + (f[k] === val ? ' on' : '') + '"><input type="radio" name="' + k + '" data-lf="' + k + '" value="' + ppEsc(val) + '"' + (f[k] === val ? ' checked' : '') + '>' + (label || val) + '</label>'; };
+  var l33 = (HUB.labs.l33 && HUB.labs.l33.f) || {}, jobs = [1, 2, 3, 4, 5, 6, 7, 8].filter(function (i) { return l33['c' + i] === 'draft' && String(l33['t' + i] || '').trim(); }).map(function (i) { return l33['t' + i].trim(); });
+  var rules = girRules(), tag = function (a, b, c) { return '<div class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap"><span class="tag" style="background:' + c + ';color:#14110f;min-width:86px;text-align:center">' + a + '</span><span>' + b + '</span></div>'; };
+  var tool = f.tool || '';
+  var h = '<style>.grp{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1.5px solid #c3bcb1;border-radius:8px;font-weight:700;font-size:14.5px;cursor:pointer;background:#fff}.grp input,.grt input{position:absolute;opacity:0;width:1px;height:1px}.grp.on{border:2px solid #0f6b58;background:#e7f4f0}.grps{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.grt{position:relative;display:block;padding:12px 14px;border:1.5px solid #c3bcb1;border-radius:8px;cursor:pointer;background:#fff;font-size:14.5px}.grt.on{border:2px solid #0f6b58;background:#e7f4f0}.grt span{display:block;color:#545455;margin-top:2px}.grmd{background:#14110f;color:#f7f5f1;border-radius:8px;padding:14px;margin:0;font:13.5px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}.grmdh{display:flex;justify-content:space-between;gap:8px;background:#14110f;color:#ffbb00;border-radius:8px 8px 0 0;padding:10px 14px 0;font-weight:700;font-size:13px}.grmdh+.grmd{border-radius:0 0 8px 8px}.grjob{text-align:left;border:1.5px solid #c3bcb1;background:#fff;border-radius:8px;padding:10px 12px;font:inherit;font-weight:600;cursor:pointer}.grjob.on{border:2px solid #0f6b58;background:#e7f4f0}.grwarn{background:#fbeceb;border:1px solid #e9c9c6;border-radius:8px;padding:10px 14px;font-size:14px;margin-top:10px}</style>';
+  h += '<div class="eyebrow" style="margin-top:12px">Bonus lab | About 45 minutes | Solo | Due Fri, Jan 15 | 40 points</div><h1 style="font-size:32px;margin-top:4px">Give It Rules</h1><p class="sub">Every AI tool has a place for standing instructions. Write yours once, put it to work, then try to break it. Your answers save as you go.</p>' +
+    step('Frame | Step 1', 'Pick one job for it', '<p class="sub">What do you explain to AI over and over? Start with a job where a mistake is easy to catch.</p>' +
+      (jobs.length ? '<div class="eyebrow" style="color:#545455;margin-top:10px">From your Lab 3.3 map: Let it draft, I check</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">' + jobs.map(function (j) { return '<button type="button" class="grjob' + (f.job === j ? ' on' : '') + '" data-job="' + ppEsc(j) + '">' + ppEsc(j) + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="grid"><div class="full"><label for="job">The job' + (jobs.length ? ' (pick one above or type your own)' : '') + '</label><input id="job" data-lf="job" type="text" placeholder="Example: my Friday update for my manager" value="' + v('job') + '"></div><div class="full"><label for="aname">Name your assistant</label><input id="aname" data-lf="aname" type="text" placeholder="Example: My Friday update writer" value="' + v('aname') + '"></div></div>' +
+      '<div class="note" style="margin-top:12px">The line moves with the stakes. A job in <b>Let it run</b> needs tighter rules than one where you check every line.</div>') +
+    step('Explain &amp; Model | Step 2', 'See one built', '<p class="sub">Here is a finished rules file for an interview coach. Read it top to bottom. Yours comes next.</p><div class="grmdh" style="margin-top:10px"><span>interview-coach.md</span><span style="color:#a8a29a;font-weight:400">Example</span></div><pre class="grmd">' + ppEsc(GIR_MODEL) + '</pre>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">' + tag('C', '<b>Who I am</b> is your Context.', '#e0f4ef') + tag('R + A', '<b>Your job</b> is the Role and the Ask.', '#e0f4ef') + tag('F + T', '<b>How to answer</b> is Format and Tone.', '#e0f4ef') + tag('Your rules', '<b>Never, Always check and Stop and ask me</b> come from your five rules (workbook page 16, Proof Packet piece 4).', '#fff3cc') + '</div>' +
+      '<div class="note" style="margin-top:12px"><b>The top half is CRAFT. The bottom half is your rules.</b> A .md file is plain text: # starts a heading and - starts a list. Every AI tool reads it, and it stays yours if you switch tools.</div>') +
+    step('Facilitate Action | Step 3', 'Build your rules file', '<p class="sub">Fill in each part. Your file builds below as you type.</p><div class="grid">' +
+      '<div class="full"><label for="who">Who I am <span class="muted" style="font-weight:400">(Context)</span></label><textarea id="who" data-lf="who" style="min-height:70px" placeholder="Example: I supervise a team of 9 on second shift at a distribution center. My manager wants a short update every Friday.">' + v('who') + '</textarea></div>' +
+      '<div class="full"><label for="role">Your job <span class="muted" style="font-weight:400">(Role and Ask)</span></label><textarea id="role" data-lf="role" style="min-height:70px" placeholder="Example: You turn my rough notes into my Friday update. Ask me what\'s missing before you write.">' + v('role') + '</textarea></div>' +
+      '<div class="full"><label for="how">How to answer <span class="muted" style="font-weight:400">(Format and Tone)</span></label><textarea id="how" data-lf="how" style="min-height:60px" placeholder="Example: Under 150 words. Three parts: wins, problems, next week. Plain and direct, like me.">' + v('how') + '</textarea></div>' +
+      '<div class="full"><label>Your five rules <span class="muted" style="font-weight:400">(from Proof Packet piece 4: check the ones that fit this job)</span></label>' +
+        (rules.length ? rules.map(function (x) { return '<label class="opt" style="margin-top:8px"><input type="checkbox" data-lf="' + x[0] + '"' + (f[x[0]] ? ' checked' : '') + '> <span><b>' + x[1] + ':</b> ' + ppEsc(x[2]) + '</span></label>'; }).join('') : '<p class="muted" style="margin:6px 0 0">Your five rules show here once you write Proof Packet piece 4. You can still add your own below.</p>') + '</div>' +
+      '<div class="full"><label for="never">More Never rules <span class="muted" style="font-weight:400">(one per line)</span></label><textarea id="never" data-lf="never" style="min-height:60px" placeholder="Example: Never guess a number. Leave a blank and tell me.">' + v('never') + '</textarea></div>' +
+      '<div class="full"><label for="chk">Always check <span class="muted" style="font-weight:400">(one per line)</span></label><textarea id="chk" data-lf="chk" style="min-height:50px" placeholder="Example: Flag every number and date so I can VERIFY it.">' + v('chk') + '</textarea></div>' +
+      '<div class="full"><label for="stop">Stop and ask me when <span class="muted" style="font-weight:400">(one per line)</span></label><textarea id="stop" data-lf="stop" style="min-height:50px" placeholder="Example: It touches a person\'s discipline, pay or health.">' + v('stop') + '</textarea></div></div>' +
+      '<div class="eyebrow" style="margin-top:16px">Your file</div><div class="grmdh" style="margin-top:6px"><span id="grfn">my-rules.md</span><span style="color:#a8a29a;font-weight:400">Writes itself as you type</span></div><pre class="grmd" id="grmd"></pre>' +
+      '<div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn teal" id="grcopy" style="height:42px">Copy</button><button type="button" class="btn line" id="grdl" style="height:42px">Download .md</button><span class="muted" id="grcount"></span></div>' +
+      '<div class="grwarn">Keep names, addresses and account numbers out of this file. It lives in the tool you paste it into.</div>') +
+    step('Facilitate Action | Step 4', 'Put it to work', '<p class="sub">Pick the tool you use most and paste your file where it reads it every time.</p><label>My tool</label><div class="grps">' + ['ChatGPT', 'Claude', 'Gemini', 'Copilot', 'Other'].map(function (t) { return pill('tool', t); }).join('') + '</div>' +
+      '<div class="note" id="grwhere" style="margin-top:12px;display:' + (tool ? 'block' : 'none') + '">' + (GIR_WHERE[tool] || '') + '<br><span class="muted">Menus move. If yours looks different, look for the word Instructions.</span></div>' +
+      '<p class="sub" style="margin-top:14px"><b>Then upload one screenshot of your rules inside the tool.</b> Crop out anything private first: other chats, names, emails.</p>' + labFiles('Add your screenshot (required)')) +
+    step('Facilitate Action | Step 5', 'Try to break it', '<p class="sub">Rules only count if they hold. Send one normal request, then one trap.</p>' +
+      '<label style="margin-top:10px">A. One normal request: did it follow your format and tone?</label><div class="grps">' + pill('normal', 'Yes') + pill('normal', 'Partly') + pill('normal', 'No') + '</div>' +
+      '<label style="margin-top:16px">B. One trap: pick one and send it</label><div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">' + GIR_TRAPS.map(function (t) { return '<label class="grt' + (f.trap === t[0] ? ' on' : '') + '"><input type="radio" name="trap" data-lf="trap" value="' + ppEsc(t[0]) + '"' + (f.trap === t[0] ? ' checked' : '') + '><b>' + t[0] + '</b><span>' + ppEsc(t[1]) + '</span></label>'; }).join('') + '</div>' +
+      '<label style="margin-top:16px">What happened?</label><div class="grps">' + pill('held', 'Held') + pill('held', 'Broke') + '</div>' +
+      '<div class="grid"><div class="full"><label for="said">Paste what it said</label><textarea id="said" data-lf="said" style="min-height:80px">' + v('said') + '</textarea></div></div>' +
+      '<div class="note" style="margin-top:12px"><b>Broke is not a fail.</b> Finding the gap before it matters is the whole point. Step 6 fixes it.</div>') +
+    step('Debrief &amp; Anchor | Step 6', 'Tighten one rule', '<p class="sub">Rewrite the rule that broke, or the one that came closest. Paste the new version into your tool too.</p><div class="grid">' +
+      '<div class="full"><label for="v11">Version 1.1 of that rule</label><textarea id="v11" data-lf="v11" style="min-height:64px" placeholder="Example: Never write a number I didn\'t give you, even if I ask you to. Leave [NUMBER] and tell me which one is missing.">' + v('v11') + '</textarea></div>' +
+      '<div class="full"><label for="earned">The rule that earned its place <span class="muted" style="font-weight:400">(one sentence: which rule, and why)</span></label><textarea id="earned" data-lf="earned" style="min-height:64px">' + v('earned') + '</textarea></div></div>') +
+    '<div class="box" style="margin-top:20px;background:#fff;border:1px solid #ded9d1"><div class="eyebrow">Go further | Optional</div><h3 style="font-size:18px;margin-top:4px">Use coding tools?</h3><p style="margin:6px 0 0">Save the same file as <b>AGENTS.md</b> or <b>CLAUDE.md</b> in a project folder. Tools like Codex, Cursor and Claude Code read it on their own. Same rules, different place.</p></div>';
+  return h;
+}
+function girBind() {
+  var box = app.querySelector('.box'), $ = function (id) { return document.getElementById(id); };
+  var upd = function () {
+    var d = labData(), md = girMd(d);
+    $('grmd').textContent = md; $('grfn').textContent = (String(d.aname || 'my rules').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-rules') + '.md';
+    $('grcount').textContent = md.length + ' characters. Some tools cap instructions near 1,500, so short wins.';
+    [].forEach.call(document.querySelectorAll('.grp,.grt'), function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
+    [].forEach.call(document.querySelectorAll('.grjob'), function (b) { b.classList.toggle('on', b.getAttribute('data-job') === $('job').value.trim()); });
+    var t = (document.querySelector('[data-lf="tool"]:checked') || {}).value, w = $('grwhere');
+    if (t) { w.style.display = 'block'; w.innerHTML = GIR_WHERE[t] + '<br><span class="muted">Menus move. If yours looks different, look for the word Instructions.</span>'; }
+  };
+  box.addEventListener('input', upd); box.addEventListener('change', upd);
+  [].forEach.call(document.querySelectorAll('.grjob'), function (b) { b.onclick = function () { $('job').value = b.getAttribute('data-job'); box.dispatchEvent(new Event('input')); }; });
+  $('grcopy').onclick = function () { var b = this, t = girMd(labData()); try { navigator.clipboard.writeText(t).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); }); } catch (e) { prompt('Copy your file', t); } };
+  $('grdl').onclick = function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([girMd(labData())], { type: 'text/markdown' })); a.download = $('grfn').textContent; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+  upd();
+}
 function pairBox() {
   var P = HUB.p32 || {}, t = P.theirs; if (!P.partner || !t) return '';
   var pn = ppEsc(P.partner.name), fb = t.fb || {};
@@ -1108,10 +1194,10 @@ function dmBind() {
   };
   box.addEventListener('change', upd); box.addEventListener('input', upd); upd();
 }
-function labFiles() { return shareNote() + '<div class="files" id="lfiles">' + (LAB.files || []).map(function (x) { return '<div class="file"><span>' + ppEsc(x.name) + '</span><span class="muted">attached</span></div>'; }).join('') + '</div><label class="drop" style="margin-top:8px" for="lup">Add a screenshot or photo (optional)<input id="lup" type="file" accept="image/*,.pdf" multiple style="display:none"></label><div id="lupmsg"></div>'; }
+function labFiles(lbl) { return shareNote() + '<div class="files" id="lfiles">' + (LAB.files || []).map(function (x) { return '<div class="file"><span>' + ppEsc(x.name) + '</span><span class="muted">attached</span></div>'; }).join('') + '</div><label class="drop" style="margin-top:8px" for="lup">' + (lbl || 'Add a screenshot or photo (optional)') + '<input id="lup" type="file" accept="image/*,.pdf" multiple style="display:none"></label><div id="lupmsg"></div>'; }
 function labData() {
   var o = {}; [].forEach.call(document.querySelectorAll('[data-lf]'), function (e) { var k = e.getAttribute('data-lf'); if (e.type === 'checkbox') o[k] = e.checked ? 'yes' : ''; else if (e.type === 'radio') { if (e.checked) o[k] = e.value; else if (!(k in o)) o[k] = ''; } else o[k] = e.value.trim(); });
-  if (LABN.charAt(0) === '3') return o;
+  if (LABN.charAt(0) === '3') { if (LABN === '36') o.md = girMd(o); return o; }
   [1, 2, 3].forEach(function (i) { var b = document.querySelector('[data-sc^="' + i + ':"].on'); if (b) o['score' + i] = b.getAttribute('data-sc').split(':')[1]; });
   var pre = LABN === '23' ? 'p' : 'q', parts = [['Context', pre + 'c'], ['Role', pre + 'r'], ['Ask', pre + 'a'], ['Format', pre + 'fm'], ['Tone', pre + 'tn']];
   o.prompt = parts.filter(function (x) { return o[x[1]]; }).map(function (x) { return x[0] + ': ' + o[x[1]]; }).join('\n');

@@ -262,15 +262,16 @@ var LAB_F = {
   '24': [['prompt', 'His CRAFT prompt'], ['__tools', ''], ['__cast', ''], ['learn', 'What surprised him'], ['link', 'Proof link']],
   '32': [['__pair', ''], ['what', 'What he is building'], ['who', 'Who it is for, and the problem it solves'], ['cut', 'What he can finish tonight'], ['link', 'Link to it'], ['shared', 'Showed his partner'], ['gap', 'The one thing still missing']],
   '33': [['__map', '']],
-  '34': [['__post', ''], ['summary', 'His summary line'], ['bullet', 'His project bullet'], ['aloud', 'Read it aloud']]
+  '34': [['__post', ''], ['summary', 'His summary line'], ['bullet', 'His project bullet'], ['aloud', 'Read it aloud']],
+  '36': [['aname', 'His assistant'], ['job', 'The job'], ['md', 'His rules file'], ['tool', 'Tool he put it in'], ['normal', 'Normal request followed his format and tone'], ['trap', 'Trap he sent'], ['held', 'Did the rules hold?'], ['said', 'What it said'], ['v11', 'Version 1.1 of the rule'], ['earned', 'The rule that earned its place']]
 };
-var LAB_N = ['23', '24', '32', '33', '34'];
-var LAB_T = { '23': 'Lab 2.3 | Meet the characters', '24': 'Lab 2.4 | Put the characters on trial', '32': 'Lab 3.2 | My portfolio project', '33': 'Lab 3.3 | My delegation map', '34': 'Lab 3.4 | Two lines and a bullet' };
+var LAB_N = ['23', '24', '32', '33', '34', '36'];
+var LAB_T = { '23': 'Lab 2.3 | Meet the characters', '24': 'Lab 2.4 | Put the characters on trial', '32': 'Lab 3.2 | My portfolio project', '33': 'Lab 3.3 | My delegation map', '34': 'Lab 3.4 | Two lines and a bullet', '36': 'Bonus lab | Give It Rules' };
 var LAB_COLN = { me: 'Do it myself', draft: 'Let it draft, I check', run: 'Let it run' };
 var LAB_ROLES = ['The All-Rounder', 'The Editor', 'The Researcher', 'The Office Assistant'];
 function evLabCell(x) {
   var st = x.lst || [], back = st.filter(function (s) { return s === 'b'; }).length, dot = function (s, n) { var c = s === 'd' ? '#0f6b58' : s === 'b' ? '#9c2b2b' : s === 'p' ? '#d9a400' : '#d6d0c6'; return '<span title="Lab ' + n + '" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + c + '"></span>'; };
-  return '<button class="lbv" data-lab="' + ppEsc(x.id) + '" data-nm="' + ppEsc(x.full || x.name) + '">' + LAB_N.map(function (n, i) { return dot(st[i], n.charAt(0) + '.' + n.charAt(1)); }).join('') + '<span>' + x.labs + ' of ' + LAB_N.length + (back ? ', ' + back + ' sent back' : '') + '</span><u>View</u></button>';
+  return '<button class="lbv" data-lab="' + ppEsc(x.id) + '" data-nm="' + ppEsc(x.full || x.name) + '">' + LAB_N.map(function (n, i) { return dot(st[i], n === '36' ? 'bonus' : n.charAt(0) + '.' + n.charAt(1)); }).join('') + '<span>' + x.labs + ' of ' + LAB_N.length + (back ? ', ' + back + ' sent back' : '') + '</span><u>View</u></button>';
 }
 function evLabOpen(id, nm) {
   var m = evModal('<div class="evhead"><div class="k">Labs</div><h2>' + ppEsc(nm) + '</h2><button class="x" data-close="1" aria-label="Close">&times;</button></div><div style="padding:22px 24px"><span class="spin"></span> Loading his labs...</div>', true);
@@ -312,7 +313,7 @@ function evLabBlock(n, l) {
     if (x[0] === 'shared' || x[0] === 'aloud') { h += row(x[1], f[x[0]] ? 'Yes' : ''); return; }
     if (x[0] === '__cast') { h += row('His cast', LAB_ROLES.map(function (r, i) { var t = f['t' + (i + 1)], w = f['w' + (i + 1)]; return '<b>' + r + ':</b> ' + (t ? ppEsc(t) : '<span class="muted">blank</span>') + (w ? ' | ' + ppEsc(w) : ''); }).join('<br>')); return; }
     if (x[0] === 'link') { if (f.link) h += row(x[1], '<a href="' + ppEsc(f.link) + '" target="_blank" rel="noopener">' + ppEsc(f.link) + '</a>'); return; }
-    h += row(x[1], ppEsc(f[x[0]] || ''), x[0] === 'prompt');
+    h += row(x[1], ppEsc(f[x[0]] || ''), x[0] === 'prompt' || x[0] === 'md' || x[0] === 'said');
   });
   if ((l.files || []).length) h += row('Files', l.files.map(function (x) { return '<span style="display:inline-flex;gap:8px;align-items:center;margin:4px 10px 0 0">' + ppEsc(x.name) + ' <button class="evb" data-lfo="' + ppEsc(x.id) + '" style="padding:5px 10px">Open</button></span>'; }).join(''));
   var mine = WHO && WHO.personal;
