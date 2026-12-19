@@ -23,18 +23,19 @@ function evDbTop(r) {
   var ev = r.ev || {}, h = '';
   if ((ev.rnDue || []).length) h += '<section class="dbcard" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;border-left:6px solid #ffbb00"><div style="flex:1 1 300px"><h2 class="dbh2">Release Notes due</h2><div class="muted" style="font-size:14px;margin-top:4px">' +
     ev.rnDue.map(function (x) { return ppEsc(x.label) + (x.late ? ' (past the two-day window)' : ''); }).join(' | ') + '</div></div><button class="dbgo" data-rt="rn" style="border-color:#14110f">File Release Notes</button></section>';
-  h += '<section style="display:flex;flex-direction:column;gap:10px"><h2 class="dbh2">User Reviews QR codes for ' + ppEsc((ev.qrDay || '').split(' | ')[0] || 'the next session') + '</h2>';
+  h += '<section class="dbcard" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><div style="flex:1 1 300px"><h2 class="dbh2">User Reviews QR codes</h2><div class="muted" style="font-size:14px;margin-top:4px">Now on the Insights tab, next to what the men are telling us.</div></div><button class="dbgo" data-rt="in" style="border-color:#14110f">Open QR codes</button></section>';
+  return h;
+}
+function evQrSection(ev) {
+  var h = '<section style="display:flex;flex-direction:column;gap:10px"><h2 class="dbh2">User Reviews QR codes for ' + ppEsc((ev.qrDay || '').split(' | ')[0] || 'the next session') + '</h2>';
   if (!ev.setup) h += '<div class="dbcard"><p style="margin:0">The QR codes appear here once the one-time User Reviews setup is done.</p></div>';
-  else h += '<div class="evqrs">' + ev.qr.map(function (q, i) {
+  else h += '<div class="evqrs">' + (ev.qr || []).map(function (q, i) {
     return '<div class="dbcard evqr">' + (q.link ? evQrSvg(q.link, 96) : '') + '<div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0"><b style="font-size:16px">' + ppEsc(q.room) + ' | ' + ppEsc(q.fac) + '</b><span class="muted" style="font-size:13px">User Reviews for ' + ppEsc(q.dayLabel.split(' | ')[0]) + ' | session ' + ppEsc(q.sid) + '</span><span class="muted" style="font-size:13px">' + q.count + (q.count === 1 ? ' review' : ' reviews') + ' so far</span>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="evb dark" data-qrshow="' + i + '"' + (q.link ? '' : ' disabled') + '>Show QR</button><button class="evb" data-qrcopy="' + i + '"' + (q.link ? '' : ' disabled') + '>Copy link</button></div></div></div>';
   }).join('') + '</div>';
   return h + '</section>';
 }
-function evDbBind(r) {
-  var ev = r.ev || {};
-  evSigBind(r);
-  [].forEach.call(app.querySelectorAll('[data-lab]'), function (b) { b.onclick = function () { evLabOpen(b.getAttribute('data-lab'), b.getAttribute('data-nm')); }; });
+function evQrBind(ev) {
   [].forEach.call(app.querySelectorAll('[data-qrshow]'), function (b) {
     b.onclick = function () {
       var q = ev.qr[+b.getAttribute('data-qrshow')], px = Math.min(520, Math.floor(Math.min(innerWidth, innerHeight) * 0.68));
@@ -44,6 +45,11 @@ function evDbBind(r) {
   [].forEach.call(app.querySelectorAll('[data-qrcopy]'), function (b) {
     b.onclick = function () { var q = ev.qr[+b.getAttribute('data-qrcopy')]; var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy link'; }, 1600); }; try { navigator.clipboard.writeText(q.link).then(done, function () { prompt('Copy this link', q.link); }); } catch (e) { prompt('Copy this link', q.link); } };
   });
+}
+function evDbBind(r) {
+  var ev = r.ev || {};
+  evSigBind(r);
+  [].forEach.call(app.querySelectorAll('[data-lab]'), function (b) { b.onclick = function () { evLabOpen(b.getAttribute('data-lab'), b.getAttribute('data-nm')); }; });
   [].forEach.call(app.querySelectorAll('[data-icomp]'), function (b) {
     b.onclick = function () {
       var x = r.rows.filter(function (y) { return y.id === b.getAttribute('data-icomp'); })[0]; if (!x) return;
@@ -186,6 +192,7 @@ function rnRender(msg) {
 function inView() {
   app.innerHTML = rtabs() + '<div class="dbw"><div class="center"><span class="spin"></span> Loading insights...</div></div>'; bindRtabs();
   ppCall('aInsights', [K, EVS.scope]).then(function (r) { EVS.ins = r; inRender(); }).catch(function (e) { app.querySelector('.dbw').innerHTML = evErr(e); });
+  ppCall('aDash', [K]).then(function (d) { DB = d; EVS.qr = d.ev || {}; if (EVS.ins && TAB === 'in') inRender(); }).catch(function () { EVS.qr = { setup: false, qr: [] }; if (EVS.ins && TAB === 'in') inRender(); });
 }
 function inSigned(v) { return v == null ? 'n/a' : (v > 0 ? '+' + v : String(v)); }
 function inList(items, empty, max) { items = (items || []).slice(0, max || 8); return items.length ? '<ul class="inl">' + items.map(function (x) { return '<li><span>' + ppEsc(x.k) + '</span><b>' + x.n + '</b></li>'; }).join('') + '</ul>' : '<p class="muted" style="margin:0">' + empty + '</p>'; }
@@ -216,6 +223,7 @@ function inWatch(w) {
 function inRender() {
   var r = EVS.ins, h = '', scopes = [['all', 'Whole program'], ['d1', 'Day 1'], ['d2', 'Day 2'], ['d3', 'Day 3'], ['d4', 'Day 4'], ['R1', 'Room 1'], ['R2', 'Room 2']];
   h += '<section class="dbhero"><div style="flex:1 1 380px"><div class="k">Insights | User Reviews and Release Notes</div><h1>What the men are telling us</h1><div class="s">' + r.n + ' User Reviews' + (r.rate != null ? ' (' + r.rate + '% of attendance)' : '') + ' | ' + r.rn + ' Release Notes | ' + (r.setup ? 'Days 1 and 2 come from the Daily Evaluation' : 'User Reviews setup is not finished yet') + '</div></div></section>';
+  h += EVS.qr ? evQrSection(EVS.qr) : '<section class="dbcard"><div class="center"><span class="spin"></span> Loading QR codes...</div></section>';
   h += '<div class="dbfrow">' + scopes.map(function (s) { return '<button class="dbf' + (r.scope === s[0] ? ' on' : '') + '" data-scope="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
   var tile = function (v, t, s) { return '<div class="dbneed" style="cursor:default;border-top:4px solid #ffbb00"><b class="n">' + v + '</b><span class="t">' + t + '</span><span class="m">' + s + '</span></div>'; };
   h += '<div class="dbneeds">' + tile(inSigned(r.np.nps), 'Program NPS', r.np.n + ' answers | would recommend BMAI') + tile(inSigned(r.nf.nps), 'Facilitator NPS', r.nf.n + ' answers') +
@@ -251,6 +259,7 @@ function inRender() {
   h += '<div class="ineq"><section class="dbcard" style="background:#14110f;color:#f7f5f1;border-color:#14110f"><h2 class="dbh2" style="color:#f7f5f1">Funder impact line</h2><p style="margin:0;font-size:17px;line-height:26px" id="inline">' + ppEsc(r.impact.line) + '</p>' + (r.impact.attendanceIn ? '' : '<p style="margin:0;font-size:13px;color:#d8d2c8">Enter attendance on the Attendance tab and the numbers fill in.</p>') + '<div><button class="dbgo" id="incopy">Copy line</button></div></section>' +
     '<section class="dbcard"><h2 class="dbh2">Funder report</h2><p style="margin:0">Two pages: the impact line, attendance, the men\'s ratings, quotes and credential progress. Type the funder\'s name and next-cohort details right on the page, then save it as a PDF.</p><div><a class="dbgo" href="funder.html" target="_blank" rel="noopener" style="border-color:#14110f">Open the report</a></div></section></div>';
   app.querySelector('.dbw').innerHTML = h;
+  if (EVS.qr) evQrBind(EVS.qr);
   [].forEach.call(app.querySelectorAll('[data-scope]'), function (b) { b.onclick = function () { EVS.scope = b.getAttribute('data-scope'); INSX = {}; inView(); }; });
   [].forEach.call(app.querySelectorAll('[data-insx]'), function (b) { b.onclick = function () { var k = b.getAttribute('data-insx'), y = scrollY; INSX[k] = !INSX[k]; inRender(); scrollTo(0, y); }; });
   document.getElementById('incopy').onclick = function () { var b = this; try { navigator.clipboard.writeText(r.impact.line).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy line'; }, 1600); }); } catch (e) { prompt('Copy this line', r.impact.line); } };
