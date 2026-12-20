@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="pp.css?v=9">
 <script src="pp-common.js?v=7"></script>
+<script src="help.js?v=2"></script>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -22,7 +23,7 @@
 var T = null, ME = null, HUB = null, SC = null, CUR = 'build', BUSY = false, VIEW = 'db';
 var app = document.getElementById('app');
 var ROADMAP = '/pp/BMAI-Credential-Road-Map.pdf', CHECKLIST = '/pp/BMAI-Credential-Checklist.pdf';
-var VIEWS = { db: 'db', dashboard: 'db', home: 'db', challenge: 'ch', ch: 'ch', checkin: 'ck', ck: 'ck', labs: 'lb', lb: 'lb', self: 'sc', sc: 'sc', pp: 'pp', proof: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', lab36: 'lab36', bonus: 'lab36', dir: 'dir', directory: 'dir', cohort: 'dir' };
+var VIEWS = { db: 'db', dashboard: 'db', home: 'db', challenge: 'ch', ch: 'ch', checkin: 'ck', ck: 'ck', labs: 'lb', lb: 'lb', self: 'sc', sc: 'sc', pp: 'pp', proof: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', lab36: 'lab36', bonus: 'lab36', dir: 'dir', directory: 'dir', cohort: 'dir', help: 'help', requests: 'help' };
 var ACADEMY = 'https://www.knowmoretraining.com/program/bmai-career-advance';
 var REVEAL = Date.UTC(2026, 11, 20, 15, 30); /* Round 1 Top 3 revealed in the room; board, ranks and points hidden until 10:30 AM Indianapolis */
 function veiled() { return Date.now() < REVEAL; }
@@ -45,7 +46,7 @@ function start() {
   if (!T) return signInView();
   load();
 }
-function setUrl() { var v = { db: '', ch: 'challenge', ck: 'checkin', lb: 'labs', sc: 'self', pp: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', lab36: 'lab36', dir: 'directory' }[VIEW]; history.replaceState(null, '', location.pathname + (v ? '?v=' + v : '')); }
+function setUrl() { var v = { db: '', ch: 'challenge', ck: 'checkin', lb: 'labs', sc: 'self', pp: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', lab36: 'lab36', dir: 'directory', help: 'help' }[VIEW]; history.replaceState(null, '', location.pathname + (v ? '?v=' + v : '')); }
 function go(v, k) { if (v === 'db' || v === 'ch' || v === 'ck' || v === 'lb') HUB = null; VIEW = v; if (k) CUR = k; setUrl(); render(); window.scrollTo({ top: 0 }); }
 function load() {
   ppCall('me', [T]).then(function (m) { ME = m; render(); }).catch(function (e) { ppStore('ppT', null); T = null; signInView(e.message); });
@@ -80,7 +81,7 @@ function render() {
     (ppStore('ppK') ? ' <a href="/pp/review.html" style="color:#ffbb00;font-size:13px;font-weight:700">Facilitator Hub</a>' : '') +
     ' <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppT', null); location.reload(); };
-  var f = { db: dbView, ch: chView, ck: ckView, lb: lbView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); }, lab32: function () { labView('32'); }, lab33: function () { labView('33'); }, lab34: function () { labView('34'); }, lab36: function () { labView('36'); }, dir: dirView }[VIEW];
+  var f = { db: dbView, ch: chView, ck: ckView, lb: lbView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); }, lab32: function () { labView('32'); }, lab33: function () { labView('33'); }, lab34: function () { labView('34'); }, lab36: function () { labView('36'); }, dir: dirView, help: helpView }[VIEW];
   f();
 }
 function tabbar() {
@@ -146,28 +147,6 @@ function tourPlace() {
   ca.style.display = inside ? 'none' : ''; ca.style.left = (right ? (r.right - x - 34) : Math.max(18, r.left - x + 18)) + 'px';
 }
 document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-tour]'); if (a) { e.preventDefault(); tourStart(); } });
-function supportOpen() {
-  var M = document.getElementById('modal');
-  var page = { db: 'Dashboard', ch: 'Study Challenge', ck: 'Daily Check-In', lb: 'Labs', sc: 'Self-Check', pp: 'Proof Packet: ' + CUR, my: 'Make It Yours', lab23: 'Lab 2.3', lab24: 'Lab 2.4', lab32: 'Lab 3.2', lab33: 'Lab 3.3', lab34: 'Lab 3.4', lab36: 'Bonus Lab', dir: 'Cohort Directory' }[VIEW] || VIEW;
-  M.innerHTML = '<div class="modal" id="mbg"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sth"><div class="banner"><div class="k">BMAI Support | Track B</div><h2 id="sth">Need support or have a question?</h2><p>Your message goes to your facilitators. Someone will get back to you, usually the same day.</p><button class="x" id="mx" aria-label="Close">&times;</button></div>' +
-    '<form id="sf" style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px">' +
-    '<div><label for="stp">What is it about?</label><select id="stp"><option>Coursera or the Google certificate</option><option>The Study Challenge or my check-in</option><option>A lab (2.3 or 2.4)</option><option>My Proof Packet</option><option>My self-check</option><option>Tech trouble or signing in</option><option>Something else</option></select></div>' +
-    '<div><label for="smg">Your question</label><textarea id="smg" required placeholder="Tell us what is going on, and what you have tried."></textarea></div>' +
-    '<div><label for="sph">Phone (optional, if a call or text is easier)</label><input id="sph" type="text" inputmode="tel" autocomplete="tel"></div>' +
-    '<div class="row"><button class="btn gold" type="submit" id="ssb">Send</button><span id="smsg" class="muted"></span></div></form></div></div>';
-  var close = function () { M.innerHTML = ''; };
-  document.getElementById('mx').onclick = close;
-  document.getElementById('mbg').onclick = function (e) { if (e.target.id === 'mbg') close(); };
-  document.getElementById('smg').focus();
-  document.getElementById('sf').onsubmit = function (e) {
-    e.preventDefault(); var b = document.getElementById('ssb'), msg = document.getElementById('smsg');
-    b.disabled = true; msg.innerHTML = '<span class="spin"></span> Sending...';
-    ppCall('support', [T, document.getElementById('stp').value, document.getElementById('smg').value, document.getElementById('sph').value, page]).then(function (r) {
-      document.getElementById('sf').innerHTML = '<div class="ok" style="margin:0">' + ppEsc(r) + '</div><p class="muted" style="margin:0">We also sent you a copy by email.</p><div><button class="btn line" type="button" id="sdone">Close</button></div>';
-      document.getElementById('sdone').onclick = close;
-    }).catch(function (er) { b.disabled = false; msg.innerHTML = '<span style="color:#4a2023">' + ppEsc(er.message) + '</span>'; });
-  };
-}
 function loadHub(then) {
   app.innerHTML = tabbar() + '<div class="wrap"><div class="box"><span class="spin"></span> Loading...</div></div>'; bindShell();
   ppCall('hub', [T]).then(function (h) { HUB = h; then(); }).catch(function (e) { app.querySelector('.box').innerHTML = '<div class="err">' + ppEsc(e.message) + '</div>'; });
@@ -279,7 +258,8 @@ var DSH_STRIPE = { gold: 'repeating-linear-gradient(135deg,#ffbb00 0 4px,#fff3cc
 function dbView() {
   if (!HUB) return loadHub(dbView);
   dbRender();
-  var pend = 2, done = function () { if (--pend === 0 && VIEW === 'db') { dbRender(); tourMaybe(); } };
+  var pend = 3, done = function () { if (--pend === 0 && VIEW === 'db') { dbRender(); hdNudge(); tourMaybe(); } };
+  hdLoad(done);
   ppCall('scMe', [T]).then(function (s) { DSH.sc = s; SC = s; done(); }).catch(function () { done(); });
   ppCall('dirList', [T]).then(function (d) { DSH.dir = d; DIR = d; done(); }).catch(function () { done(); });
 }
@@ -438,7 +418,7 @@ function dbSearch(q, quiet) {
   [].forEach.call(box.querySelectorAll('[data-hit]'), function (b) { b.onclick = function () { var a = hits[+b.getAttribute('data-hit')].e.a; if (a.url) window.open(a.url, '_blank', 'noopener'); else if (a.help) dbAskHelp(q); else if (a.tour) tourStart(); else go(a.go, a.k); }; });
   var ask = document.getElementById('dbAsk'); if (ask) ask.onclick = function () { dbAskHelp(q); };
 }
-function dbAskHelp(q) { supportOpen(); var m = document.getElementById('smg'); if (m && q) m.value = q; }
+function dbAskHelp(q) { supportOpen(q); }
 function chView() { if (!HUB) return loadHub(chView); chRender(); tourMaybe(); }
 function chRender() {
   var H = HUB, t = H.totals, me = H.board.filter(function (x) { return x.me; })[0] || { rank: '-' };
@@ -746,6 +726,7 @@ function pieceView() {
   } else h += '<div class="ok">Approved by a facilitator. Nice work.</div>';
   if (d.note && d.status !== 'changes') h += '<div class="sec"><div class="muted" style="font-weight:700">Facilitator note</div><div class="note">' + ppEsc(d.note) + '</div></div>';
   document.getElementById('panel').innerHTML = h;
+  hdPieceBox();
   bindFiles();
   if (P.custom === 'builds') bindBuilds(locked);
   if (locked) return;
