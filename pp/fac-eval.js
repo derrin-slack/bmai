@@ -20,12 +20,20 @@ function evModal(inner, wide) {
 
 /* ---------- dashboard pieces ---------- */
 function evDbTop(r) {
-  var ev = r.ev || {}, h = '';
-  if ((ev.rnDue || []).length) h += '<section class="dbcard" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;border-left:6px solid #ffbb00"><div style="flex:1 1 300px"><h2 class="dbh2">Release Notes due</h2><div class="muted" style="font-size:14px;margin-top:4px">' +
-    ev.rnDue.map(function (x) { return ppEsc(x.label) + (x.late ? ' (past the two-day window)' : ''); }).join(' | ') + '</div></div><button class="dbgo" data-rt="rn" style="border-color:#14110f">File Release Notes</button></section>';
-  h += '<section class="dbcard" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><div style="flex:1 1 300px"><h2 class="dbh2">User Reviews QR codes</h2><div class="muted" style="font-size:14px;margin-top:4px">Now on the Insights tab, next to what the men are telling us.</div></div><button class="dbgo" data-rt="in" style="border-color:#14110f">Open QR codes</button></section>';
-  h += '<section class="dbcard" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><div style="flex:1 1 300px"><h2 class="dbh2">Build Showcase</h2><div class="muted" style="font-size:14px;margin-top:4px">Day 4 pitch and build: one man per screen, pulled live from Lab 3.2.</div></div><a class="dbgo" href="showcase.html" target="_blank" rel="noopener" style="border-color:#14110f;text-decoration:none">Open showcase</a></section>';
-  return h;
+  var ev = r.ev || {}, due = ev.rnDue || [], lead = typeof WHO !== 'undefined' && WHO && (WHO.role === 'lead' || WHO.role === 'pitch');
+  var art = {
+    rn: '<svg viewBox="0 0 160 96" width="100%" height="96" aria-hidden="true"><rect x="46" y="12" width="58" height="74" rx="6" fill="#fff" stroke="#8a6100" stroke-width="3"/><path d="M58 32h34M58 44h34M58 56h22" stroke="#8a6100" stroke-width="3" stroke-linecap="round"/><path d="M98 70l26-26 8 8-26 26-11 3z" fill="#ffbb00" stroke="#14110f" stroke-width="2.5" stroke-linejoin="round"/></svg>',
+    qr: '<svg viewBox="0 0 160 96" width="100%" height="96" aria-hidden="true"><rect x="54" y="8" width="52" height="82" rx="9" fill="#14110f"/><rect x="60" y="18" width="40" height="58" rx="3" fill="#fff"/><g fill="#0f6b58"><rect x="64" y="22" width="12" height="12"/><rect x="84" y="22" width="12" height="12"/><rect x="64" y="42" width="12" height="12"/><rect x="82" y="42" width="5" height="5"/><rect x="90" y="48" width="6" height="6"/><rect x="82" y="56" width="6" height="6"/><rect x="64" y="60" width="32" height="5"/></g></svg>',
+    sc: '<svg viewBox="0 0 160 96" width="100%" height="96" aria-hidden="true"><path d="M80 4 L40 88 H120 Z" fill="#ffbb00" opacity=".25"/><rect x="34" y="14" width="92" height="52" rx="5" fill="#14110f" stroke="#ffbb00" stroke-width="3"/><path d="M48 54l16-16 12 10 18-20 18 14" fill="none" stroke="#45c4a8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="80" cy="84" r="8" fill="#ffbb00"/><path d="M68 92c2-6 22-6 24 0" stroke="#ffbb00" stroke-width="3" fill="none"/></svg>'
+  };
+  var card = function (bg, ink, artHtml, kicker, title, text, btn, dark) {
+    return '<section class="dbcard" style="padding:0;overflow:hidden;gap:0;' + (dark ? 'background:#4a2023;border-color:#4a2023;color:#fff' : '') + '"><div style="background:' + bg + ';padding:10px 16px 6px">' + artHtml + '</div><div style="padding:14px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1"><div style="font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:' + ink + '">' + kicker + '</div><h2 class="dbh2" style="margin:0' + (dark ? ';color:#fff' : '') + '">' + title + '</h2><div style="font-size:14px;line-height:1.4;flex:1;color:' + (dark ? '#f0dfe0' : '#545455') + '">' + text + '</div><div>' + btn + '</div></div></section>';
+  };
+  var h = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">';
+  h += card('#fff3cc', '#8a6100', art.rn, due.length ? due.length + ' due' : 'All caught up', 'Release Notes', due.length ? due.map(function (x) { return ppEsc(x.label) + (x.late ? ' (past the two-day window)' : ''); }).join(' | ') : 'Every session has its Release Notes filed.', '<button class="dbgo" data-rt="rn" style="border-color:#14110f">' + (due.length ? 'File them now' : 'Open notes') + '</button>');
+  h += card('#e7f4f0', '#0f6b58', art.qr, 'For the men', 'User Reviews QR codes', 'Show the QR for today\'s room, next to what the men are telling us.', '<button class="dbgo" data-rt="in" style="border-color:#14110f">Open QR codes</button>');
+  if (lead) h += card('#2d1517', '#ffbb00', art.sc, 'Day 4 | Leaders only', 'Build Showcase', 'Each man\'s pitch, then his Lab 3.2 build, one per screen with a timer.', '<a class="dbgo" href="showcase.html" target="_blank" rel="noopener" style="background:#ffbb00;border-color:#ffbb00;color:#14110f;text-decoration:none;display:inline-block">Open showcase</a>', true);
+  return h + '</div>';
 }
 function evQrSection(ev) {
   var h = '<section style="display:flex;flex-direction:column;gap:10px"><h2 class="dbh2">User Reviews QR codes for ' + ppEsc((ev.qrDay || '').split(' | ')[0] || 'the next session') + '</h2>';
