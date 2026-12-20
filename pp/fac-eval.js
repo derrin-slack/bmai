@@ -24,6 +24,7 @@ function evDbTop(r) {
   if ((ev.rnDue || []).length) h += '<section class="dbcard" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;border-left:6px solid #ffbb00"><div style="flex:1 1 300px"><h2 class="dbh2">Release Notes due</h2><div class="muted" style="font-size:14px;margin-top:4px">' +
     ev.rnDue.map(function (x) { return ppEsc(x.label) + (x.late ? ' (past the two-day window)' : ''); }).join(' | ') + '</div></div><button class="dbgo" data-rt="rn" style="border-color:#14110f">File Release Notes</button></section>';
   h += '<section class="dbcard" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><div style="flex:1 1 300px"><h2 class="dbh2">User Reviews QR codes</h2><div class="muted" style="font-size:14px;margin-top:4px">Now on the Insights tab, next to what the men are telling us.</div></div><button class="dbgo" data-rt="in" style="border-color:#14110f">Open QR codes</button></section>';
+  h += '<section class="dbcard" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><div style="flex:1 1 300px"><h2 class="dbh2">Build Showcase</h2><div class="muted" style="font-size:14px;margin-top:4px">Day 4 pitch and build: one man per screen, pulled live from Lab 3.2.</div></div><a class="dbgo" href="showcase.html" target="_blank" rel="noopener" style="border-color:#14110f;text-decoration:none">Open showcase</a></section>';
   return h;
 }
 function evQrSection(ev) {
