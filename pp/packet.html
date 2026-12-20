@@ -19,10 +19,10 @@
 <div id="app"><div class="center"><span class="spin"></span> Loading your hub...</div></div>
 <div id="modal"></div>
 <script>
-var T = null, ME = null, HUB = null, SC = null, CUR = 'build', BUSY = false, VIEW = 'ch';
+var T = null, ME = null, HUB = null, SC = null, CUR = 'build', BUSY = false, VIEW = 'db';
 var app = document.getElementById('app');
 var ROADMAP = '/pp/BMAI-Credential-Road-Map.pdf', CHECKLIST = '/pp/BMAI-Credential-Checklist.pdf';
-var VIEWS = { challenge: 'ch', ch: 'ch', checkin: 'ck', ck: 'ck', labs: 'lb', lb: 'lb', self: 'sc', sc: 'sc', pp: 'pp', proof: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', lab36: 'lab36', bonus: 'lab36', dir: 'dir', directory: 'dir', cohort: 'dir' };
+var VIEWS = { db: 'db', dashboard: 'db', home: 'db', challenge: 'ch', ch: 'ch', checkin: 'ck', ck: 'ck', labs: 'lb', lb: 'lb', self: 'sc', sc: 'sc', pp: 'pp', proof: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', lab36: 'lab36', bonus: 'lab36', dir: 'dir', directory: 'dir', cohort: 'dir' };
 var ACADEMY = 'https://www.knowmoretraining.com/program/bmai-career-advance';
 var R1_END = Date.UTC(2026, 11, 20, 14, 30); /* Round 1 Top 3: Sun, Dec 20, 9:30 AM Indianapolis (Day 4 open) */
 var ICON = {
@@ -42,8 +42,8 @@ function start() {
   if (!T) return signInView();
   load();
 }
-function setUrl() { var v = { ch: '', ck: 'checkin', lb: 'labs', sc: 'self', pp: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', lab36: 'lab36', dir: 'directory' }[VIEW]; history.replaceState(null, '', location.pathname + (v ? '?v=' + v : '')); }
-function go(v, k) { if (v === 'ch' || v === 'ck' || v === 'lb') HUB = null; VIEW = v; if (k) CUR = k; setUrl(); render(); window.scrollTo({ top: 0 }); }
+function setUrl() { var v = { db: '', ch: 'challenge', ck: 'checkin', lb: 'labs', sc: 'self', pp: 'pp', my: 'my', lab23: 'lab23', lab24: 'lab24', lab32: 'lab32', lab33: 'lab33', lab34: 'lab34', lab36: 'lab36', dir: 'directory' }[VIEW]; history.replaceState(null, '', location.pathname + (v ? '?v=' + v : '')); }
+function go(v, k) { if (v === 'db' || v === 'ch' || v === 'ck' || v === 'lb') HUB = null; VIEW = v; if (k) CUR = k; setUrl(); render(); window.scrollTo({ top: 0 }); }
 function load() {
   ppCall('me', [T]).then(function (m) { ME = m; render(); }).catch(function (e) { ppStore('ppT', null); T = null; signInView(e.message); });
 }
@@ -77,12 +77,12 @@ function render() {
     (ppStore('ppK') ? ' <a href="/pp/review.html" style="color:#ffbb00;font-size:13px;font-weight:700">Facilitator Hub</a>' : '') +
     ' <a href="#" id="so" style="color:#c9c2b6;font-size:13px">Sign out</a>';
   document.getElementById('so').onclick = function (e) { e.preventDefault(); ppStore('ppT', null); location.reload(); };
-  var f = { ch: chView, ck: ckView, lb: lbView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); }, lab32: function () { labView('32'); }, lab33: function () { labView('33'); }, lab34: function () { labView('34'); }, lab36: function () { labView('36'); }, dir: dirView }[VIEW];
+  var f = { db: dbView, ch: chView, ck: ckView, lb: lbView, sc: scView, pp: ppView, my: myView, lab23: function () { labView('23'); }, lab24: function () { labView('24'); }, lab32: function () { labView('32'); }, lab33: function () { labView('33'); }, lab34: function () { labView('34'); }, lab36: function () { labView('36'); }, dir: dirView }[VIEW];
   f();
 }
 function tabbar() {
   var locked = !ME.built && counts() < 8;
-  var t = [['ch', 'Study Challenge'], ['ck', 'Daily Check-In'], ['lb', 'Labs'], ['sc', 'Self-Check'], ['pp', 'Proof Packet'], ['my', 'Make It Yours'], ['dir', 'Cohort']];
+  var t = [['db', 'Dashboard'], ['ch', 'Study Challenge'], ['ck', 'Daily Check-In'], ['lb', 'Labs'], ['sc', 'Self-Check'], ['pp', 'Proof Packet'], ['my', 'Make It Yours'], ['dir', 'Cohort']];
   var cur = VIEW.indexOf('lab') === 0 ? 'lb' : VIEW;
   var res = '<a class="rbtn" href="' + ROADMAP + '" target="_blank" rel="noopener" download>' + ICON.dl + 'Road Map</a><a class="rbtn" href="' + CHECKLIST + '" target="_blank" rel="noopener" download>' + ICON.dl + 'Checklist</a><button class="rbtn help" data-help="1">' + ICON.help + 'Get Help</button>';
   return '<div class="tabwrap" id="tabwrap"><div class="tabbar"><nav class="tabs" id="tabs" aria-label="Hub sections">' + t.map(function (x) {
@@ -97,21 +97,22 @@ function bindShell() {
   [].forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.onclick = function (e) { e.preventDefault(); var a = b.getAttribute('data-go').split(':'); LBSEC = b.getAttribute('data-sec') || ''; go(a[0], a[1]); }; });
 }
 function supCard() {
-  return '<div class="supcard"><div style="flex:1 1 240px"><h3>Need support or have a question?</h3><p>Ask your facilitators anything: Coursera, a lab, your Proof Packet or a tech problem. You will hear back, usually the same day.</p><p style="margin-top:6px"><a href="#" data-tour="1" style="font-weight:700;color:#0f6b58">Take the tour</a> <span class="muted">| a 30-second look around your hub</span></p></div><button class="btn teal" data-help="1">Ask a Question</button></div>';
+  return '<div class="supcard"><div style="flex:1 1 240px"><h3>Need support or have a question?</h3><p>Ask your facilitators anything: Coursera, a lab, your Proof Packet or a tech problem. You will hear back, usually the same day.</p><p style="margin-top:6px"><a href="#" data-tour="1" style="font-weight:700;color:#0f6b58">Take the tour</a> <span class="muted">| a 60-second look around your hub</span></p></div><button class="btn teal" data-help="1">Ask a Question</button></div>';
 }
 /* ================= first-visit tour ================= */
 var TOUR = [
-  { t: '#tabs', h: 'Welcome to your BMAI hub', p: 'Everything for this week lives in these tabs. Take a 30-second look around.' },
-  { t: '#tabs [data-tab="ck"]', h: 'Check in by 8 PM, every day', p: 'Log what you finished and add a photo or link as proof. A facilitator verifies it, then the leaderboard updates.' },
-  { t: '#tabs [data-tab="lb"]', h: 'Start with Lab 2.3', p: 'Two labs, about 30 and 45 minutes. Your answers save as you type, and each lab you finish is worth 40 points.' },
-  { t: '#tabs [data-tab="pp"]', h: 'Build your Proof Packet', p: 'Eight pieces that show what you can do. Each piece a facilitator approves adds 30 points.' },
-  { t: 'RES', h: 'Help is one tap away', p: 'Download your Road Map and Checklist here. Stuck? Tap Get Help and your facilitators answer, usually the same day.', x: 'Your Quick Guide is on the Study Challenge tab. Want this tour again? Tap <b>Take the tour</b> at the bottom of any page.' }
+  { t: '#dbHero', h: 'Your new home', p: 'The dashboard is the first page now. Your next move is always at the top, with your rank, points and streak.' },
+  { t: '#dbCreds', h: 'Two credentials, one look', p: 'Gold is your BMAI credential. Teal is your Google certificate. Striped means done and waiting on a facilitator. Solid means approved.' },
+  { t: '#dbCheck', h: 'Your checklist, live', p: 'The paper checklist, now online. Boxes check themselves as you finish and as work is approved. Tap any box to jump to it.' },
+  { t: '#dbSearch', h: 'Search the hub', p: 'Type what you need, like Lab 3.2 or Coursera, and jump straight to the page. Nothing found? One tap sends it to a facilitator.' },
+  { t: '#dbProfile', h: 'Your profile', p: 'Your work, your lab partner and your milestones. Tap Edit my profile to add your photo and LinkedIn.' },
+  { t: 'RES', h: 'Help is one tap away', p: 'Download your Road Map and Checklist here. Stuck? Tap Get Help and your facilitators answer, usually the same day.', x: 'Want this tour again? Tap <b>Start the tour</b> on your dashboard.' }
 ];
 var TI = -1;
-function tourKey() { return 'bmaiTour1:' + (ME ? (ME.first + ME.last) : ''); }
-function tourMaybe() { if (TI < 0 && !ppStore(tourKey())) setTimeout(function () { if (VIEW === 'ch' && TI < 0) tourStart(); }, 500); }
-function tourStart() { if (VIEW !== 'ch') { go('ch'); setTimeout(tourStart, 600); return; } window.scrollTo({ top: 0 }); TI = 0; tourShow(); window.addEventListener('resize', tourPlace); document.addEventListener('keydown', tourKeys); }
-function tourEnd() { ppStore(tourKey(), String(Date.now())); TI = -1; var o = document.getElementById('tour'); if (o) o.remove(); window.removeEventListener('resize', tourPlace); document.removeEventListener('keydown', tourKeys); }
+function tourKey() { return 'bmaiTour2:' + (ME ? (ME.first + ME.last) : ''); }
+function tourMaybe() { if (TI < 0 && !ppStore(tourKey())) setTimeout(function () { if (VIEW === 'db' && TI < 0) tourStart(); }, 500); }
+function tourStart() { if (VIEW !== 'db' || !document.getElementById('dbHero')) { if (VIEW !== 'db') go('db'); setTimeout(tourStart, 700); return; } window.scrollTo({ top: 0 }); TI = 0; tourShow(); window.addEventListener('resize', tourPlace); window.addEventListener('scroll', tourPlace, { passive: true }); document.addEventListener('keydown', tourKeys); }
+function tourEnd() { ppStore(tourKey(), String(Date.now())); TI = -1; var o = document.getElementById('tour'); if (o) o.remove(); window.removeEventListener('resize', tourPlace); window.removeEventListener('scroll', tourPlace); document.removeEventListener('keydown', tourKeys); }
 function tourKeys(e) { if (e.key === 'Escape') tourEnd(); }
 function tourEl(s) {
   if (s.t !== 'RES') { var el = document.querySelector(s.t); if (el && el.closest('#tabs')) { var tb = document.getElementById('tabs'); if (tb && el !== tb) tb.scrollLeft = Math.max(0, el.offsetLeft - 20); } return el; }
@@ -128,7 +129,8 @@ function tourShow() {
   document.getElementById('tnext').onclick = function () { if (last) tourEnd(); else { TI++; tourShow(); } };
   var bk = document.getElementById('tback'); if (bk) bk.onclick = function () { TI--; tourShow(); };
   var sk = document.getElementById('tskip'); if (sk) sk.onclick = tourEnd;
-  tourPlace(); document.getElementById('tnext').focus();
+  var te = s.t !== 'RES' ? document.querySelector(s.t) : null; if (te) { var hh = (document.querySelector('.hdr') || { offsetHeight: 0 }).offsetHeight + ((document.getElementById('tabwrap') || { offsetHeight: 0 }).offsetHeight || 0); window.scrollTo({ top: Math.max(0, te.getBoundingClientRect().top + window.pageYOffset - hh - 16) }); } else window.scrollTo({ top: 0 });
+  tourPlace(); document.getElementById('tnext').focus({ preventScroll: true });
 }
 function tourPlace() {
   if (TI < 0) return; var el = tourEl(TOUR[TI]), sp = document.getElementById('tspot'), c = document.getElementById('tcard'), ca = document.getElementById('tcaret'); if (!el || !sp) return;
@@ -137,13 +139,13 @@ function tourPlace() {
   c.classList.toggle('sheet', phone);
   if (phone) { c.style.left = ''; c.style.top = ''; ca.style.display = 'none'; return; }
   var cw = Math.min(360, W - 28), right = TOUR[TI].t === 'RES', x = right ? r.right + pad - cw : r.left - pad;
-  x = Math.max(14, Math.min(x, W - cw - 14)); c.style.width = cw + 'px'; c.style.left = x + 'px'; c.style.top = (r.bottom + pad + 18) + 'px';
-  ca.style.display = ''; ca.style.left = (right ? (r.right - x - 34) : Math.max(18, r.left - x + 18)) + 'px';
+  x = Math.max(14, Math.min(x, W - cw - 14)); c.style.width = cw + 'px'; c.style.left = x + 'px'; var ty = r.bottom + pad + 18, Hh = window.innerHeight, chh = c.offsetHeight || 240, inside = ty + chh > Hh - 10; if (inside) ty = Math.max(14, Math.min(r.top + 24, Hh - chh - 14)); c.style.top = ty + 'px';
+  ca.style.display = inside ? 'none' : ''; ca.style.left = (right ? (r.right - x - 34) : Math.max(18, r.left - x + 18)) + 'px';
 }
 document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-tour]'); if (a) { e.preventDefault(); tourStart(); } });
 function supportOpen() {
   var M = document.getElementById('modal');
-  var page = { ch: 'Study Challenge', ck: 'Daily Check-In', lb: 'Labs', sc: 'Self-Check', pp: 'Proof Packet: ' + CUR, my: 'Make It Yours', lab23: 'Lab 2.3', lab24: 'Lab 2.4', lab32: 'Lab 3.2', lab33: 'Lab 3.3', lab34: 'Lab 3.4', lab36: 'Bonus Lab', dir: 'Cohort Directory' }[VIEW] || VIEW;
+  var page = { db: 'Dashboard', ch: 'Study Challenge', ck: 'Daily Check-In', lb: 'Labs', sc: 'Self-Check', pp: 'Proof Packet: ' + CUR, my: 'Make It Yours', lab23: 'Lab 2.3', lab24: 'Lab 2.4', lab32: 'Lab 3.2', lab33: 'Lab 3.3', lab34: 'Lab 3.4', lab36: 'Bonus Lab', dir: 'Cohort Directory' }[VIEW] || VIEW;
   M.innerHTML = '<div class="modal" id="mbg"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sth"><div class="banner"><div class="k">BMAI Support | Track B</div><h2 id="sth">Need support or have a question?</h2><p>Your message goes to your facilitators. Someone will get back to you, usually the same day.</p><button class="x" id="mx" aria-label="Close">&times;</button></div>' +
     '<form id="sf" style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px">' +
     '<div><label for="stp">What is it about?</label><select id="stp"><option>Coursera or the Google certificate</option><option>The Study Challenge or my check-in</option><option>A lab (2.3 or 2.4)</option><option>My Proof Packet</option><option>My self-check</option><option>Tech trouble or signing in</option><option>Something else</option></select></div>' +
@@ -267,6 +269,173 @@ var ART = {
   doc: '<svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><rect x="38" y="20" width="56" height="68" rx="5" fill="#fff" stroke="#4a2023" stroke-width="3" transform="rotate(-6 66 54)"/><rect x="50" y="14" width="56" height="70" rx="5" fill="#fff" stroke="#4a2023" stroke-width="3"/><path d="M60 30h36M60 40h36M60 50h24" stroke="#c9c2b6" stroke-width="4" stroke-linecap="round"/><circle cx="104" cy="70" r="16" fill="#ffbb00" stroke="#14110f" stroke-width="2.5"/><path d="M97 70l5 5 9-10" fill="none" stroke="#14110f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   cele: '<svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true"><g fill="#ffbb00"><circle cx="45" cy="34" r="9"/><circle cx="75" cy="28" r="10"/><circle cx="105" cy="34" r="9"/></g><path d="M30 90c0-18 6-30 15-30s15 12 15 30M60 90c0-20 6-34 15-34s15 14 15 34M90 90c0-18 6-30 15-30s15 12 15 30" fill="#45c4a8"/><path d="M36 62l-10-20M114 62l10-20M66 58l-4-22M84 58l4-22" stroke="#45c4a8" stroke-width="6" stroke-linecap="round"/><g fill="#fff"><path d="M20 14l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z"/><path d="M128 10l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z"/></g><circle cx="58" cy="10" r="3" fill="#fff"/><circle cx="95" cy="12" r="3" fill="#ffbb00"/></svg>'
 };
+/* ================= participant dashboard (landing page) ================= */
+var DSH = { sc: null, dir: null, q: '' };
+var DSH_LABS = [['23', 'Lab 2.3: Meet the characters'], ['24', 'Lab 2.4: Put the characters on trial'], ['32', 'Lab 3.2: My portfolio project'], ['33', 'Lab 3.3: My delegation map'], ['34', 'Lab 3.4: Two lines and a bullet']];
+var DSH_STRIPE = { gold: 'repeating-linear-gradient(135deg,#ffbb00 0 4px,#fff3cc 4px 8px)', teal: 'repeating-linear-gradient(135deg,#0f6b58 0 4px,#d8efe8 4px 8px)' };
+function dbView() {
+  if (!HUB) return loadHub(dbView);
+  dbRender();
+  var pend = 2, done = function () { if (--pend === 0 && VIEW === 'db') { dbRender(); tourMaybe(); } };
+  ppCall('scMe', [T]).then(function (s) { DSH.sc = s; SC = s; done(); }).catch(function () { done(); });
+  ppCall('dirList', [T]).then(function (d) { DSH.dir = d; DIR = d; done(); }).catch(function () { done(); });
+}
+function dbPieces() {
+  var a = 0, w = 0, ch = 0, list = PP_PIECES.map(function (p, i) {
+    var st = (ME.pieces[p.k] || {}).status || 'draft';
+    if (st === 'approved') a++; else if (st === 'submitted') w++; else if (st === 'changes') ch++;
+    return { n: i + 1, k: p.k, name: p.name, st: st };
+  });
+  return { a: a, w: w, ch: ch, list: list };
+}
+function dbLabs() {
+  var L = (HUB && HUB.labs) || {};
+  return DSH_LABS.map(function (x) { var l = L['l' + x[0]]; return { n: x[0], name: x[1], done: !!(l && l.done), started: !!l, open: !HUB.labOpen || HUB.labOpen[x[0]] !== false }; });
+}
+function dbSelf() { var s = DSH.sc; return !!(s && s.self && s.self.submitted); }
+function dbNext() {
+  var P = dbPieces(), labs = dbLabs(), R2 = Date.now() >= R1_END;
+  var fix = P.list.filter(function (p) { return p.st === 'changes'; })[0];
+  if (fix) return { t: 'update <b>Proof Packet piece ' + fix.n + ': ' + ppEsc(fix.name) + '</b> and send it again. Your facilitator asked for changes.', go: 'pp', k: fix.k, b: 'Open the piece' };
+  var lab = labs.filter(function (l) { return l.open && !l.done; })[0];
+  if (lab) return { t: 'finish <b>' + ppEsc(lab.name) + '</b>. It counts the moment you finish.', go: 'lab' + lab.n, b: 'Open the lab' };
+  var pc = P.list.filter(function (p) { return p.st === 'draft' || p.st === 'rejected'; })[0];
+  if (pc) return { t: 'send <b>Proof Packet piece ' + pc.n + ': ' + ppEsc(pc.name) + '</b> to your facilitators.', go: 'pp', k: pc.k, b: 'Open the piece' };
+  if (DSH.sc && DSH.sc.open && !dbSelf()) return { t: 'submit your <b>Competency Self-Check</b>.', go: 'sc', b: 'Open Self-Check' };
+  if (!R2 && !(HUB.mine && HUB.mine.status && HUB.mine.status !== 'draft')) return { t: '<b>check in by 8 PM</b> with what you finished today.', go: 'ck', b: 'Check in now' };
+  if (HUB.next) return { t: 'start Google course <b>' + ppEsc(courseName(HUB.next.name)) + '</b>, then log it in a check-in. Finish line is Fri, Jan 15.', go: 'ck', b: 'Check in now' };
+  return { t: 'every box you can check today is checked. Help a brother get unstuck and log it in your check-in.', go: 'ck', b: 'Check in now' };
+}
+function dbStep(s) {
+  return '<div class="step dsh-step"><div class="art" style="background:' + s[1] + '"><span class="n" style="color:' + s[2] + '">' + s[3] + '</span>' + ART[s[0]] + '</div><div class="bd"><h3>' + s[4] + '</h3><p>' + s[5] + '</p>' + s[6] + '</div></div>';
+}
+function dbRender() {
+  var H = HUB, t = H.totals, me = H.board.filter(function (x) { return x.me; })[0] || { rank: '-' }, R2 = Date.now() >= R1_END;
+  var P = dbPieces(), labs = dbLabs(), labsDone = labs.filter(function (l) { return l.done; }).length, self = dbSelf(), nx = dbNext();
+  var gDone = H.path.filter(function (c) { return c.done; }).length;
+  var h = '<section class="hero" id="dbHero" style="align-items:center"><div style="flex:1 1 460px"><div class="eyebrow" style="color:#ffbb00">Track B | December cohort | ' + (R2 ? 'Round 2' : 'Round 1') + '</div><h1>Welcome back, ' + ppEsc(ME.first) + '</h1>' +
+    '<p class="dsh-next">Your next move: ' + nx.t + '</p><div class="row" style="margin-top:14px"><button class="btn gold" id="dbNextBtn">' + nx.b + '</button><button class="btn" style="border:2px solid #5a534b;color:#fff;background:transparent" data-go="dir">My profile</button></div></div>' +
+    '<div class="dsh-stats"><div class="dsh-stat"><div class="k">Rank</div><div class="v">#' + me.rank + '</div><div class="s">of ' + H.total + ' men</div></div><div class="dsh-stat"><div class="k">Points</div><div class="v">' + t.verified + '</div><div class="s">' + (t.pending ? '+' + t.pending + ' waiting' : 'verified') + '</div></div><div class="dsh-stat"><div class="k">Streak</div><div class="v">' + t.streak + '</div><div class="s">' + (t.streak === 1 ? 'day' : 'days') + ' in a row</div></div></div></section>';
+  /* search */
+  h += '<section class="box dsh-search" id="dbSearch" aria-label="Search the hub"><form id="dbSf" role="search"><label for="dbQ" class="sr">Search the hub</label><div class="dsh-q"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14110f" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="dbQ" type="search" autocomplete="off" placeholder="Search the hub: Lab 3.2, Coursera, my rules, check-in..." value="' + ppEsc(DSH.q) + '"></div><button class="btn teal" type="submit">Search</button></form>' +
+    '<div class="dsh-chips"><span class="muted" style="font-size:13px">Try:</span>' + ['Where do I upload my build?', 'What counts for my credential?', 'What is VERIFY?', 'What counts as proof?', 'When is check-in due?'].map(function (q) { return '<button type="button" class="dsh-chip" data-q="' + ppEsc(q) + '">' + ppEsc(q) + '</button>'; }).join('') + '</div>' +
+    '<div class="dsh-res" id="dbRes" aria-live="polite"></div><p class="muted" style="margin:10px 0 0;font-size:13px">Results point you to the right page, lab or guide in one tap. Nothing found? One tap sends your question to a facilitator.</p></section>';
+  /* week steps */
+  var celebrate = R2 ? 'Round 2 ends Sat, Jan 16 at Cohort 2\'s Day One, where we celebrate every certificate.' : 'Round 1 Top 3 are named Sunday at 9:30. Your points carry into Round 2.';
+  var build = R2 ? 'Finish any open labs and the Give It Rules bonus lab. Each lab you finish is worth 40 points.' : 'Finish your labs, on your own or with your pod. Each lab you finish is worth 40 points.';
+  h += '<section id="dbSteps"><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">Your week, step by step</h2><span class="muted">Do these four every day</span></div><div class="steps">' + [
+    ['study', '#e7f4f0', '#0f6b58', 'Step 1', 'Build', build, '<a class="go" href="#" data-go="lb">Open my labs</a>'],
+    ['check', '#fff3cc', '#8a6100', 'Step 2', R2 ? 'Check in when you study' : 'Check in by 8 PM', R2 ? 'Log what you finished and show your proof. Facilitators verify every Monday, then the board updates.' : 'Log what you finished today and show your proof. A facilitator verifies it, then the board updates.', '<a class="go" href="#" data-go="ck">Check in now</a>'],
+    ['doc', '#f6e7e8', '#4a2023', 'Step 3', 'Document your work', 'Turn your work into your Proof Packet. Every piece a facilitator approves adds 30 points.', '<a class="go" href="#" data-go="pp">Open my Proof Packet</a>'],
+    ['cele', '#14110f', '#ffbb00', 'Step 4', 'Celebrate together', celebrate, '<a class="go" href="#" data-go="ch">See the leaderboard</a>']].map(dbStep).join('') + '</div></section>';
+  /* credentials */
+  var unitsA = P.a + (self ? 1 : 0), pctA = Math.round(unitsA / 9 * 100), pctW = Math.round(P.w / 9 * 100);
+  var selfTxt = self ? '<b style="color:#0f6b58">Submitted</b>' : (DSH.sc ? '<b style="color:#545455">' + (DSH.sc.open ? 'Not yet' : 'Opens on Day 4') + '</b>' : '<b style="color:#545455">Loading</b>');
+  var pcTxt = P.a + ' approved' + (P.w ? ', ' + P.w + ' waiting' : '') + (P.ch ? ', ' + P.ch + ' to fix' : '') + ', of 8';
+  h += '<div class="dsh-cards" id="dbCreds"><section class="dsh-cred"><div class="row" style="justify-content:space-between;align-items:baseline"><h2>BMAI AI-Ready Professional</h2><span class="dsh-k">Credential 1 of 2</span></div>' +
+    '<div class="row" style="flex-wrap:nowrap;gap:14px"><div class="dsh-bar" role="img" aria-label="' + pctA + ' percent approved, ' + pctW + ' percent waiting on a facilitator"><span style="width:' + pctA + '%;background:#ffbb00"></span><span style="width:' + pctW + '%;background:' + DSH_STRIPE.gold + '"></span></div><span class="dsh-pct">' + pctA + '%</span></div>' +
+    '<div class="dsh-leg"><span><i style="background:#ffbb00"></i>Approved</span><span><i style="background:' + DSH_STRIPE.gold + '"></i>Done, waiting on a facilitator</span></div>' +
+    '<ul class="dsh-rows"><li><span>Proof Packet pieces</span><b>' + pcTxt + '</b></li><li><span>Competency Self-Check</span>' + selfTxt + '</li><li><span>Labs finished</span><b style="color:' + (labsDone === 5 ? '#0f6b58' : '#14110f') + '">' + labsDone + ' of 5</b></li><li><span>Attend 3 of 4 days</span><b style="color:#545455">Your facilitators track this</b></li></ul>' +
+    '<div><button class="btn dark" data-go="pp">' + (P.a === 8 ? 'Review my packet' : 'Finish my packet') + '</button></div></section>' +
+    '<section class="dsh-cred g"><div class="row" style="justify-content:space-between;align-items:baseline"><h2>Google AI Professional Certificate</h2><span class="dsh-k">Credential 2 of 2</span></div>' +
+    '<div class="row" style="flex-wrap:nowrap;gap:14px"><div class="dsh-bar" role="img" aria-label="' + gDone + ' of 8 courses logged"><span style="width:' + (gDone / 8 * 100) + '%;background:#0f6b58"></span></div><span class="dsh-pct">' + gDone + ' of 8</span></div>' +
+    '<div class="dsh-gc">' + H.path.map(function (c, i) { return '<a class="' + (c.done ? 'done' : c.now ? 'now' : '') + '" href="https://www.coursera.org/learn/' + COURSE_URL[c.name] + '" target="_blank" rel="noopener" aria-label="Course ' + (i + 1) + ': ' + ppEsc(courseName(c.name)) + (c.done ? ', logged' : c.now ? ', up next' : '') + '">' + (i + 1) + '</a>'; }).join('') + '</div>' +
+    (H.next ? '<p style="margin:0;font-size:15px">Up next: <b>' + (H.path.map(function (c) { return c.name; }).indexOf(H.next.name) + 1) + '. ' + ppEsc(courseName(H.next.name)) + '</b>. About two courses a week keeps you on pace for <b>Fri, Jan 15</b>.</p>' : '<p style="margin:0;font-size:15px"><b>All 8 courses logged.</b> Post your certificate link in a check-in for +150.</p>') +
+    '<p class="muted" style="margin:0;font-size:13px">A course counts here when you log it in a check-in. Facilitators verify check-ins, then your points update.</p>' +
+    '<div><button class="btn teal" id="dbPath">See my path</button></div></section></div>';
+  /* checklist + profile + tour */
+  var items = [];
+  P.list.forEach(function (p) { items.push({ g: 'pp', name: 'Proof Packet piece ' + p.n + ': ' + p.name, st: p.st === 'approved' ? 'ok' : p.st === 'submitted' ? 'wait' : p.st === 'changes' ? 'fix' : 'todo', go: 'pp', k: p.k }); });
+  labs.forEach(function (l) { items.push({ g: 'lab', name: l.name, st: l.done ? 'ok' : !l.open ? 'later' : 'todo', go: 'lab' + l.n }); });
+  items.push({ g: 'sc', name: 'Competency Self-Check', st: self ? 'ok' : (DSH.sc && !DSH.sc.open) ? 'later' : 'todo', go: 'sc' });
+  H.path.forEach(function (c, i) { items.push({ g: 'gc', name: 'Google course ' + (i + 1) + ': ' + courseName(c.name), st: c.done ? 'ok' : 'todo', url: 'https://www.coursera.org/learn/' + COURSE_URL[c.name] }); });
+  var b36 = H.labOpen && H.labOpen['36'] !== false, L36 = H.labs && H.labs.l36;
+  items.push({ g: 'bonus', name: 'Bonus lab: Give It Rules (+40, Round 2)', st: L36 && L36.done ? 'ok' : b36 ? 'todo' : 'later', go: 'lab36' });
+  var ic = { ok: '<svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label="Done"><rect x="2" y="2" width="20" height="20" rx="4" fill="#0f6b58"/><path d="M7 12l3.5 3.5L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    wait: '<svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label="Waiting on a facilitator"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff8e1" stroke="#8a6100" stroke-width="2"/><path d="M12 8v4l3 2" fill="none" stroke="#8a6100" stroke-width="2" stroke-linecap="round"/></svg>',
+    fix: '<svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label="Needs changes"><rect x="3" y="3" width="18" height="18" rx="4" fill="#f6e7e8" stroke="#4a2023" stroke-width="2"/><path d="M12 7v6M12 16.5v.01" stroke="#4a2023" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    todo: '<svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label="To do"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="#7a746b" stroke-width="2"/></svg>' };
+  ic.later = ic.todo;
+  var stTxt = { ok: '<span class="st" style="color:#0f6b58">Done</span>', wait: '<span class="st" style="color:#8a6100">With a facilitator</span>', later: '<span class="st" style="color:#545455">Opens later</span>' };
+  var row = function (x, i) {
+    var act = stTxt[x.st] || (x.url ? '<a class="st" href="' + x.url + '" target="_blank" rel="noopener">Start it</a>' : '<button type="button" class="st" data-ci="' + i + '">' + (x.st === 'fix' ? 'Fix it' : 'Open it') + '</button>');
+    return '<div class="dsh-item">' + ic[x.st] + '<span style="flex:1">' + ppEsc(x.name) + '</span>' + act + '</div>';
+  };
+  var openItems = items.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) { return o.x.st === 'fix' || o.x.st === 'wait' || o.x.st === 'todo'; });
+  var order = { fix: 0, todo: 1, wait: 2 }; openItems.sort(function (a, b) { return order[a.x.st] - order[b.x.st] || a.i - b.i; });
+  var grp = function (g) { var a = items.filter(function (x) { return x.g === g; }); return { ok: a.filter(function (x) { return x.st === 'ok'; }).length, wait: a.filter(function (x) { return x.st === 'wait'; }).length, n: a.length }; };
+  var gp = grp('pp'), gl = grp('lab'), gg = grp('gc');
+  var tile = function (hot, title, val, sub, full) { return '<div class="dsh-tile' + (hot ? ' hot' : '') + '"><div class="t"><span>' + title + '</span><span style="color:' + (hot ? '#8a6100' : full ? '#0f6b58' : '#14110f') + '">' + val + '</span></div><div class="s">' + sub + '</div></div>'; };
+  var DM = DSH.dir && DSH.dir.me, photo = DM && DM.photo, init = dirInit((DM && DM.name) || (ME.first + ' ' + ME.last));
+  var partner = H.p32 && H.p32.partner ? H.p32.partner.name : '';
+  var earned = (H.miles || []).filter(function (m) { return m.on; }).map(function (m) { return m.name; });
+  h += '<div class="rowx" style="align-items:flex-start"><section class="box" id="dbCheck" style="flex:999 1 560px;display:flex;flex-direction:column;gap:14px"><div class="row" style="justify-content:space-between;align-items:baseline"><h2>My credential checklist</h2><span class="muted" style="font-size:13px">Live: boxes check themselves as you finish and as work is approved</span></div>' +
+    '<div class="dsh-tiles">' + tile(P.w > 0 || P.ch > 0, 'Proof Packet', gp.ok + ' of 8', (P.ch ? P.ch + ' to fix' + (P.w ? ', ' : '') : '') + (P.w ? P.w + ' waiting on a facilitator' : '') || (gp.ok === 8 ? 'Every piece approved' : (8 - gp.ok) + ' to go'), gp.ok === 8) +
+    tile(false, 'Labs', gl.ok + ' of 5', '2.3, 2.4, 3.2, 3.3 and 3.4', gl.ok === 5) + tile(false, 'Self-Check', self ? 'Done' : 'To do', self ? 'Submitted' : 'One form, about 10 minutes', self) +
+    tile(false, 'Google courses', gg.ok + ' of 8', 'Finish by Fri, Jan 15', gg.ok === 8) + '</div>' +
+    '<div><div class="eyebrow" style="margin-bottom:4px">Up next</div><div class="dsh-items">' + (openItems.length ? openItems.slice(0, 4).map(function (o) { return row(o.x, o.i); }).join('') : '<div class="dsh-item">' + ic.ok + '<span style="flex:1">Every box is checked. Nice work.</span></div>') + '</div></div>' +
+    '<details><summary style="cursor:pointer;font-weight:700;color:#0f6b58">See every box (' + items.length + ')</summary><div class="dsh-items" style="margin-top:8px">' + items.map(row).join('') + '</div></details>' +
+    '<p class="muted" style="margin:0;font-size:13px">Class days and day ratings are tracked by your facilitators, so they are not on this list. The printable checklist is under Downloads.</p></section>' +
+    '<div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:22px"><section class="box" id="dbProfile" style="display:flex;flex-direction:column;gap:12px"><div class="dsh-prof"><div class="dsh-av">' + (photo ? '<img src="' + ppEsc(photo) + '" alt="">' : init) + '</div><div><h2 style="font-size:20px">' + ppEsc((DM && DM.name) || (ME.first + ' ' + ME.last)) + '</h2><div class="muted" style="font-size:13px">Black Men in AI | Track B</div></div></div>' +
+    '<dl class="dsh-dl"><dt>Work</dt><dd>' + (DM && DM.work ? ppEsc(DM.work) : '<span class="muted">Add what you do in your profile</span>') + '</dd>' + (partner ? '<dt>Lab partner</dt><dd>' + ppEsc(partner) + '</dd>' : '') + '<dt>Rank</dt><dd>#' + me.rank + ' of ' + H.total + '</dd><dt>Milestones</dt><dd>' + (earned.length ? ppEsc(earned.slice(-3).join(', ')) + (earned.length > 3 ? ' and ' + (earned.length - 3) + ' more' : '') : '<span class="muted">Your first one is a check-in away</span>') + '</dd></dl>' +
+    '<div><button class="btn line" data-go="dir">Edit my profile</button></div></section>' +
+    '<section class="dsh-tour" id="dbTour"><svg viewBox="0 0 360 150" role="img" aria-label="A map of the hub with a dotted route and five numbered stops"><rect x="20" y="22" width="90" height="52" rx="4" fill="#2d2924"/><rect x="135" y="14" width="90" height="60" rx="4" fill="#2d2924"/><rect x="250" y="30" width="90" height="44" rx="4" fill="#2d2924"/><rect x="40" y="94" width="120" height="40" rx="4" fill="#2d2924"/><rect x="190" y="92" width="140" height="44" rx="4" fill="#2d2924"/>' +
+    '<path d="M48 52 C 100 60, 140 30, 180 44 S 280 60, 296 52 S 250 118, 230 112 S 120 130, 96 114" fill="none" stroke="#ffbb00" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>' +
+    [[48, 52, '#ffbb00', 1], [180, 44, '#45c4a8', 2], [296, 52, '#45c4a8', 3], [230, 112, '#45c4a8', 4], [96, 114, '#45c4a8', 5]].map(function (c) { return '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="11" fill="' + c[2] + '"/><text x="' + c[0] + '" y="' + (c[1] + 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#14110f" font-family="Arial">' + c[3] + '</text>'; }).join('') + '</svg>' +
+    '<div class="in"><div class="eyebrow" style="color:#ffbb00">New look | 60 seconds</div><h2>Take the tour</h2><p>Your dashboard, your progress, search and where everything lives now. Come back any time.</p><div><button class="btn gold" data-tour="1">Start the tour</button></div></div></section></div></div>';
+  h += supCard();
+  app.innerHTML = tabbar() + '<div class="wrap">' + h + '</div>'; bindShell();
+  document.getElementById('dbNextBtn').onclick = function () { go(nx.go, nx.k); };
+  [].forEach.call(document.querySelectorAll('[data-ci]'), function (b) { b.onclick = function () { var x = items[+b.getAttribute('data-ci')]; if (x.go) go(x.go, x.k); }; });
+  var pathBtn = document.getElementById('dbPath'); if (pathBtn) pathBtn.onclick = function (e) { e.preventDefault(); go('ch'); setTimeout(function () { var p = document.getElementById('path'); if (p) p.scrollIntoView({ behavior: 'smooth' }); }, 900); };
+  document.getElementById('dbSf').onsubmit = function (e) { e.preventDefault(); dbSearch(document.getElementById('dbQ').value); };
+  [].forEach.call(document.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { var q = b.getAttribute('data-q'); document.getElementById('dbQ').value = q; dbSearch(q); }; });
+  if (DSH.q) dbSearch(DSH.q, true);
+}
+/* hub search: a fixed index of pages, labs, pieces, guides and answers */
+function dbIndex() {
+  var R2 = Date.now() >= R1_END, I = [];
+  var add = function (t, k, d, act) { I.push({ t: t, k: (t + ' ' + k).toLowerCase(), d: d, a: act }); };
+  add('Daily Check-In', 'check in checkin log today streak proof points photo', R2 ? 'Check in when you study. Facilitators verify every Monday, then the board updates.' : 'Check in by 8 PM with what you finished and your proof.', { go: 'ck' });
+  add('What counts as proof in a check-in?', 'proof photo picture screenshot evidence daily log selfie upload what counts', 'Anything that shows the work: a screenshot of your Coursera progress, a photo of your workbook page, or a link or file you made. No selfies needed. A link works too.', { go: 'ck' });
+  add('When is check-in due?', 'due deadline time 8 pm monday when verify', R2 ? 'In Round 2, check in when you study. Facilitators verify every Monday.' : 'By 8 PM each day. Facilitators verify every night.', { go: 'ck' });
+  add('Study Challenge and leaderboard', 'leaderboard rank points top 3 round 1 round 2 challenge prize', 'Your rank, points, milestones and how points work.', { go: 'ch' });
+  add('How points work', 'points scoring earn how many lab 40 piece 30 course 50 certificate 150', 'Labs are 40 each, approved Proof Packet pieces 30 each, each Google course 50, the full certificate +150.', { go: 'ch' });
+  add('Labs', 'labs lab weekend 1 weekend 2 bonus', 'Every lab in one place. Each lab you finish is worth 40 points.', { go: 'lb' });
+  DSH_LABS.forEach(function (l) { add(l[1], 'lab ' + l[0].charAt(0) + '.' + l[0].charAt(1) + ' lab' + l[0] + (l[0] === '32' ? ' portfolio project build partner sign-off upload my build' : l[0] === '34' ? ' resume two lines bullet job posting interview' : l[0] === '33' ? ' delegation map agents delegate' : l[0] === '23' ? ' characters meet' : ' trial characters'), 'Open the lab. Your answers save as you type.', { go: 'lab' + l[0] }); });
+  add('Bonus Lab: Give It Rules', 'bonus lab 3.6 rules give it rules agent automation round 2', 'Write your rules once, put them in your AI tool, then try to break them. Opens Sun, Dec 20 at 9:30 AM. Due Fri, Jan 15.', { go: 'lab36' });
+  add('Proof Packet', 'proof packet pieces portfolio credential approve submit', 'Eight pieces that show what you can do. Each piece a facilitator approves adds 30 points.', { go: 'pp' });
+  PP_PIECES.forEach(function (p, i) { add('Proof Packet piece ' + (i + 1) + ': ' + p.name, p.k + ' piece ' + (i + 1) + (p.k === 'pitch' ? ' elevator pitch 60 seconds' : p.k === 'rules' ? ' my rules five rules ethics' : p.k === 'counts' ? ' why it counts badge google progress coursera link' : p.k === 'builds' ? ' what i built learned' : p.k === 'cast' ? ' my cast tools characters' : p.k === 'build' ? ' strongest build upload my build' : ''), p.hint || '', { go: 'pp', k: p.k }); });
+  add('What counts for my credential?', 'credential badge certificate requirements earn bmai ai-ready professional graduate', 'The BMAI credential needs 3 of 4 days, all 8 Proof Packet pieces approved and your Self-Check. The Google certificate needs all 8 courses by Fri, Jan 15.', { go: 'pp' });
+  add('Competency Self-Check', 'self-check self check competency score rate myself', 'Rate yourself on each competency and back every high score with something you made.', { go: 'sc' });
+  add('Make It Yours', 'make it yours deck slides social posts share unlock', 'Turns your approved Proof Packet into your own deck and posts. Unlocks when all 8 pieces are approved.', { go: 'my' });
+  add('Cohort directory and my profile', 'cohort directory profile photo linkedin phone email brothers contact edit', 'See the men in your cohort and edit your own profile and photo.', { go: 'dir' });
+  add('Google AI Professional Certificate path', 'google coursera certificate courses path modules enroll', 'Eight courses, about two a week, finish by Fri, Jan 15.', { go: 'ch' });
+  (HUB.path || []).forEach(function (c, i) { add('Google course ' + (i + 1) + ': ' + courseName(c.name), 'google coursera course ' + (i + 1) + ' ' + c.name, 'Opens the course on Coursera.', { url: 'https://www.coursera.org/learn/' + COURSE_URL[c.name] }); });
+  add('Coursera access or billing', 'coursera pay cost card fee billing access login enroll money', 'BMAI covers the Google certificate. Never enter a card anywhere. For access or billing questions, ask your facilitators.', { help: 1 });
+  add('CRAFT', 'craft prompt prompting framework context role ask format tone', 'The prompting framework: Context, Role, Ask, Format, Tone.', { url: ROADMAP });
+  add('VERIFY', 'verify check output evaluate framework facts', 'The framework for checking AI output before you act on it.', { url: ROADMAP });
+  add('ETHICS', 'ethics responsible bias privacy disclosure', 'Responsible use: bias, privacy and disclosure.', { url: ROADMAP });
+  add('Road Map (download)', 'road map roadmap download pdf plan', 'Your path to both credentials on one page.', { url: ROADMAP });
+  add('Credential Checklist (download)', 'checklist download pdf print paper', 'The printable checklist. This dashboard checks the same boxes for you.', { url: CHECKLIST });
+  add('Where Do I Go? guide', 'where do i go guide hub coursera know more academy learnworlds', 'What the Hub, Coursera and Know More Academy are each for.', { url: '/pp/BMAI-Where-Do-I-Go-Learner-Guide.pdf' });
+  add('Get help from a facilitator', 'help support question stuck facilitator contact ask problem', 'Your facilitators answer, usually the same day.', { help: 1 });
+  add('Take the tour', 'tour walkthrough how to use new', 'A 60-second look around your hub.', { tour: 1 });
+  return I;
+}
+function dbSearch(q, quiet) {
+  DSH.q = q || ''; var box = document.getElementById('dbRes'); if (!box) return;
+  var words = String(q || '').toLowerCase().replace(/[^a-z0-9.\s-]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1 && ['the', 'my', 'is', 'do', 'what', 'where', 'how', 'when', 'can', 'for', 'and', 'to', 'in', 'of', 'a', 'an', 'i'].indexOf(w) < 0; });
+  if (!words.length) { box.innerHTML = ''; return; }
+  var hits = dbIndex().map(function (e) { var s = 0; words.forEach(function (w) { if (e.k.indexOf(w) >= 0) s += e.t.toLowerCase().indexOf(w) >= 0 ? 3 : 1; }); return { e: e, s: s }; })
+    .filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  var btn = function (a, i) { return '<button type="button" class="btn line" style="flex:none;padding:8px 12px;min-height:40px" data-hit="' + i + '">' + (a.url ? 'Open' : a.help ? 'Ask' : a.tour ? 'Start' : 'Go') + '</button>'; };
+  box.innerHTML = hits.length ? hits.map(function (x, i) { return '<div class="dsh-hit"><div><b>' + ppEsc(x.e.t) + '</b><p>' + ppEsc(x.e.d) + '</p></div>' + btn(x.e.a, i) + '</div>'; }).join('') :
+    '<div class="dsh-hit"><div><b>Nothing in the hub matches that yet.</b><p>Send it to your facilitators and they will answer, usually the same day.</p></div><button type="button" class="btn teal" style="flex:none;padding:8px 12px;min-height:40px" id="dbAsk">Ask a facilitator</button></div>';
+  [].forEach.call(box.querySelectorAll('[data-hit]'), function (b) { b.onclick = function () { var a = hits[+b.getAttribute('data-hit')].e.a; if (a.url) window.open(a.url, '_blank', 'noopener'); else if (a.help) dbAskHelp(q); else if (a.tour) tourStart(); else go(a.go, a.k); }; });
+  var ask = document.getElementById('dbAsk'); if (ask) ask.onclick = function () { dbAskHelp(q); };
+}
+function dbAskHelp(q) { supportOpen(); var m = document.getElementById('smg'); if (m && q) m.value = q; }
 function chView() { if (!HUB) return loadHub(chView); chRender(); tourMaybe(); }
 function chRender() {
   var H = HUB, t = H.totals, me = H.board.filter(function (x) { return x.me; })[0] || { rank: '-' };
@@ -283,7 +452,7 @@ function chRender() {
     ['check', '#fff3cc', '#8a6100', 'Step 2', 'Check in by 8 PM', 'Log what you finished today and show your proof. A facilitator verifies it, then the board updates.', '<a class="go" href="#" data-go="ck">Check in now</a>'],
     ['doc', '#f6e7e8', '#4a2023', 'Step 3', 'Document your work', 'Turn this week into your Proof Packet. Every piece a facilitator approves adds 30 points.', '<a class="go" href="#" data-go="pp">Open my Proof Packet</a>'],
     ['cele', '#14110f', '#ffbb00', 'Step 4', 'Celebrate together', 'Saturday we check in together. Sunday the Round 1 top three are named at Day 4. Your points carry into Round 2.', '<a class="go" href="#lbd">See the leaderboard</a>']];
-  h += '<section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">' + (R2 ? 'Round 2, step by step' : 'Your week, step by step') + '</h2><span class="muted">' + (R2 ? 'Through Sat, Jan 16' : 'Do these four every day until Sunday') + '</span></div><div class="steps">' + steps.map(function (s) {
+  if (R2) h += '<section><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:22px">' + (R2 ? 'Round 2, step by step' : 'Your week, step by step') + '</h2><span class="muted">' + (R2 ? 'Through Sat, Jan 16' : 'Do these four every day until Sunday') + '</span></div><div class="steps">' + steps.map(function (s) {
     return '<div class="step"><div class="art" style="background:' + s[1] + '"><span class="n" style="color:' + s[2] + '">' + s[3] + '</span>' + ART[s[0]] + '</div><div class="bd"><h3>' + s[4] + '</h3><p>' + s[5] + '</p>' + s[6] + '</div></div>';
   }).join('') + '</div></section>';
   h += '<section><div class="row" style="gap:12px;align-items:center;padding:12px 14px;border:1px solid #ded9d1;border-radius:8px;background:#fff4d6"><svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="#14110f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="13"/><path d="M23 13l-3 7-7 3 3-7z"/></svg><div style="flex:1 1 220px"><b>Where do I go? Your one-page guide</b><div class="muted" style="font-size:13px">The Hub, Coursera and Know More Academy: what each one is for, and where to go for every task.</div></div><a class="rbtn" href="/pp/BMAI-Where-Do-I-Go-Learner-Guide.pdf" target="_blank" rel="noopener" download>' + ICON.dl + 'Quick Guide</a></div></section>';
