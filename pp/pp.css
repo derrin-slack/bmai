@@ -358,3 +358,8 @@ label.chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:60
 .dsh-step .art{height:64px;justify-content:flex-end;align-items:flex-start;overflow:hidden}
 .dsh-step .art svg{width:132px;height:auto;margin:4px 6px -40px 0;flex:none}
 .dsh-step .art .n{top:50%;transform:translateY(-50%)}
+/* Round 1 reveal veil (Dec 20) */
+.veilwrap{position:relative}.veil{filter:blur(8px);user-select:none;pointer-events:none}
+.veilnote{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:20px}
+.veilnote b{background:#14110f;color:#ffbb00;font-family:Archivo,Arial,sans-serif;font-size:20px;padding:10px 16px;border-radius:8px}.veilnote span{background:#fff;border:1px solid #e3ded5;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;margin-top:6px}
+.veilx{filter:blur(7px);user-select:none;display:inline-block}
