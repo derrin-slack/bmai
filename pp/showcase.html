@@ -66,7 +66,7 @@ function start() {
   }).then(function (list) {
     var men = list.filter(function (m) { return !/\((test|demo)\)/i.test(m.name); });
     men.sort(function (a, b) { return a.name.localeCompare(b.name); });
-    return Promise.all(men.map(function (m) { return Promise.all([ppCall('aLab', [K, m.id]).then(function (r) { CACHE[m.id] = r; }).catch(function () {}), ppCall('aGet', [K, m.id]).then(function (g) { PITCH[m.id] = pitchOf(g); }).catch(function () {})]).then(function () { return m; }); })).then(function (ms) {
+    return Promise.all(men.map(function (m) { return Promise.all([ppCall('aLab', [K, m.id]).then(function (r) { CACHE[m.id] = r; }).catch(function () {}), ppCall('aGet', [K, m.id]).then(function (g) { PITCH[m.id] = pitchOf(g); PKT[m.id] = pktOf(g); }).catch(function () {})]).then(function () { return m; }); })).then(function (ms) {
       /* partner order: each man, then the partner who signed off on his build */
       var out = [], used = {}, byId = {}; ms.forEach(function (m) { byId[m.id] = m; });
       ms.forEach(function (m) { if (used[m.id]) return; out.push(m); used[m.id] = 1; var L = CACHE[m.id] && CACHE[m.id].l32, p = L && L.partner && L.partner.id; if (p && byId[p] && !used[p]) { out.push(byId[p]); used[p] = 1; } });
@@ -75,7 +75,10 @@ function start() {
   }).catch(function (e) { main.innerHTML = '<div class="center">' + esc(e.message) + '<br><a href="review.html" style="color:#ffbb00">Open the Facilitator Hub</a></div>'; });
 }
 function pitchOf(g) { var p = g && g.pieces && g.pieces.pitch; return p && p.f && p.f.pitch ? { text: String(p.f.pitch).trim(), st: p.status || '' } : null; }
-function ready(id) { var L = CACHE[id] && CACHE[id].l32; return !!(L && ((L.f && (L.f.what || L.f.link)) || (L.files && L.files.length))); }
+function ready(id) { var L = CACHE[id] && CACHE[id].l32; return !!(L && ((L.f && (L.f.what || L.f.link)) || (L.files && L.files.length))) || !!PKT[id]; }
+var PKT = {};
+/* fallback: when Lab 3.2 is empty, show his strongest build from the Proof Packet (pieces 'builds' and 'build') */
+function pktOf(g) { var p = g && g.pieces || {}, b = (p.builds && p.builds.f) || {}, o = (p.build && p.build.f) || {}; var what = String(b.n1 || o.title || '').trim(); if (!what) return null; return { what: what, who: String(b.w1 || o.problem || '').trim(), link: String(b.l1 || (/^https?:/i.test(o.link || '') ? o.link : '') || '').trim(), tool: String(b.u1 || '').trim() }; }
 function listView() {
   I = -1; timerStop(); ctl('');
   var n = MEN.filter(function (m) { return ready(m.id); }).length;
@@ -99,10 +102,10 @@ function show(i, ph) {
   if (i < 0) i = 0; if (i >= MEN.length) return listView();
   I = i; SEL = 0; setPhase(ph || 'pitch');
   var m = MEN[i]; ppCall('aLab', [K, m.id]).then(function (r) { CACHE[m.id] = r; if (I === i) paint(); }).catch(function () {});
-  ppCall('aGet', [K, m.id]).then(function (g) { PITCH[m.id] = pitchOf(g); if (I === i) paint(); }).catch(function () {});
+  ppCall('aGet', [K, m.id]).then(function (g) { PITCH[m.id] = pitchOf(g); PKT[m.id] = pktOf(g); if (I === i) paint(); }).catch(function () {});
 }
 function paint() {
-  var m = MEN[I], R = CACHE[m.id] || {}, L = R.l32, f = (L && L.f) || {}, imgs = ((L && L.files) || []).filter(function (x) { return /\.(png|jpe?g|gif|webp|heic)$/i.test(x.name); });
+  var m = MEN[I], R = CACHE[m.id] || {}, L = R.l32, f = (L && L.f) || {}, fromPkt = !(f.what || f.link) && !((L && L.files) || []).length && PKT[m.id]; if (fromPkt) f = { what: PKT[m.id].what, who: PKT[m.id].who, link: PKT[m.id].link, tool: PKT[m.id].tool }; var imgs = ((L && L.files) || []).filter(function (x) { return /\.(png|jpe?g|gif|webp|heic)$/i.test(x.name); });
   var link = href(f.link), partner = L && L.partner ? L.partner.name : '';
   document.getElementById('kick').textContent = 'Build Showcase | ' + (I + 1) + ' of ' + MEN.length;
   var h = '<div class="who"><h1>' + esc(m.name) + '</h1>' + (partner ? '<span class="p">Partner: ' + esc(partner) + (L.ok ? ' <span class="ok">Signed off</span>' : '') + '</span>' : '') + '</div>';
@@ -112,7 +115,7 @@ function paint() {
     main.innerHTML = h; return;
   }
   h += '<div class="grid"><div class="txt">' +
-    (f.what ? '<div class="blk"><div class="l">What I built</div><div class="v">' + esc(f.what) + '</div></div>' : '') +
+    (fromPkt ? '<div class="blk"><div class="l" style="color:#45c4a8">From his Proof Packet: my strongest build' + (f.tool ? ' | Built with ' + esc(f.tool) : '') + '</div></div>' : '') + (f.what ? '<div class="blk"><div class="l">What I built</div><div class="v">' + esc(f.what) + '</div></div>' : '') +
     (f.who ? '<div class="blk"><div class="l">Who it is for</div><div class="v sm">' + esc(f.who) + '</div></div>' : '') +
     (f.cut ? '<div class="blk"><div class="l">The version I finished</div><div class="v sm">' + esc(f.cut) + '</div></div>' : '') +
     (f.gap ? '<div class="blk"><div class="l">Still missing</div><div class="v sm">' + esc(f.gap) + '</div></div>' : '') + '</div><div class="media" id="media">';
