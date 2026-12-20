@@ -232,6 +232,10 @@ function inWatch(w) {
 function inRender() {
   var r = EVS.ins, h = '', scopes = [['all', 'Whole program'], ['d1', 'Day 1'], ['d2', 'Day 2'], ['d3', 'Day 3'], ['d4', 'Day 4'], ['R1', 'Room 1'], ['R2', 'Room 2']];
   h += '<section class="dbhero"><div style="flex:1 1 380px"><div class="k">Insights | User Reviews and Release Notes</div><h1>What the men are telling us</h1><div class="s">' + r.n + ' User Reviews' + (r.rate != null ? ' (' + r.rate + '% of attendance)' : '') + ' | ' + r.rn + ' Release Notes | ' + (r.setup ? 'Days 1 and 2 come from the Daily Evaluation' : 'User Reviews setup is not finished yet') + '</div></div></section>';
+  /* For funders, first so program leads see the headline and the report link right away */
+  h += inGroup('For funders', '');
+  h += '<div class="ineq"><section class="dbcard" style="background:#14110f;color:#f7f5f1;border-color:#14110f"><h2 class="dbh2" style="color:#f7f5f1">Funder impact line</h2><p style="margin:0;font-size:17px;line-height:26px" id="inline">' + ppEsc(r.impact.line) + '</p>' + (r.impact.attendanceIn ? '' : '<p style="margin:0;font-size:13px;color:#d8d2c8">Enter attendance on the Attendance tab and the numbers fill in.</p>') + '<div><button class="dbgo" id="incopy">Copy line</button></div></section>' +
+    '<section class="dbcard"><h2 class="dbh2">Funder report</h2><p style="margin:0">Two pages: the impact line, attendance, the men\'s ratings, quotes and credential progress. Type the funder\'s name and next-cohort details right on the page, then save it as a PDF.</p><div><a class="dbgo" href="funder.html" target="_blank" rel="noopener" style="border-color:#14110f">Open the report</a></div></section></div>';
   h += EVS.qr ? evQrSection(EVS.qr) : '<section class="dbcard"><div class="center"><span class="spin"></span> Loading QR codes...</div></section>';
   h += '<div class="dbfrow">' + scopes.map(function (s) { return '<button class="dbf' + (r.scope === s[0] ? ' on' : '') + '" data-scope="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
   var tile = function (v, t, s) { return '<div class="dbneed" style="cursor:default;border-top:4px solid #ffbb00"><b class="n">' + v + '</b><span class="t">' + t + '</span><span class="m">' + s + '</span></div>'; };
@@ -263,10 +267,6 @@ function inRender() {
   h += inGroup('Support and follow-up', '');
   h += inWatch(r.watch);
   h += '<section class="dbcard"><h2 class="dbh2">By room</h2><p class="muted" style="margin:0;font-size:13px">Days 1 and 2 are matched to the facilitator each man named on the Daily Evaluation.</p><div style="overflow-x:auto"><table class="dbtbl" style="min-width:460px"><thead><tr><th>Room</th><th>Reviews</th><th>Program NPS</th><th>Facilitator NPS</th></tr></thead><tbody>' + r.byRoom.map(function (b) { return '<tr><td><b>' + ppEsc(b.name) + '</b> | ' + ppEsc(b.fac) + '</td><td>' + b.n + '</td><td>' + inSigned(b.np) + '</td><td>' + inSigned(b.nf) + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
-  /* 4. For funders */
-  h += inGroup('For funders', '');
-  h += '<div class="ineq"><section class="dbcard" style="background:#14110f;color:#f7f5f1;border-color:#14110f"><h2 class="dbh2" style="color:#f7f5f1">Funder impact line</h2><p style="margin:0;font-size:17px;line-height:26px" id="inline">' + ppEsc(r.impact.line) + '</p>' + (r.impact.attendanceIn ? '' : '<p style="margin:0;font-size:13px;color:#d8d2c8">Enter attendance on the Attendance tab and the numbers fill in.</p>') + '<div><button class="dbgo" id="incopy">Copy line</button></div></section>' +
-    '<section class="dbcard"><h2 class="dbh2">Funder report</h2><p style="margin:0">Two pages: the impact line, attendance, the men\'s ratings, quotes and credential progress. Type the funder\'s name and next-cohort details right on the page, then save it as a PDF.</p><div><a class="dbgo" href="funder.html" target="_blank" rel="noopener" style="border-color:#14110f">Open the report</a></div></section></div>';
   app.querySelector('.dbw').innerHTML = h;
   if (EVS.qr) evQrBind(EVS.qr);
   [].forEach.call(app.querySelectorAll('[data-scope]'), function (b) { b.onclick = function () { EVS.scope = b.getAttribute('data-scope'); INSX = {}; inView(); }; });
