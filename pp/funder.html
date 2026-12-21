@@ -43,7 +43,8 @@ p.body{margin:0;font-size:14px;line-height:22px}
 .chg{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;font-size:14px;line-height:20px}
 .chg div{padding:6px 0;border-bottom:1px solid #e3ded5}
 .next{background:#0f6b58;color:#fff;border-radius:12px;padding:16px 22px;font-size:15px;line-height:22px}
-footer{margin-top:auto;margin-bottom:24px;padding:14px 48px 0;border-top:1px solid #e3ded5;display:flex;justify-content:space-between;gap:16px;font-size:12px;color:#545455}
+footer{margin-top:auto;margin-bottom:24px;padding:14px 48px 0;border-top:1px solid #e3ded5;display:flex;justify-content:space-between;gap:16px;align-items:center;font-size:12px;color:#545455}
+footer .km{display:flex;align-items:center;gap:7px;font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#7a746b;white-space:nowrap}footer .km img{height:15px;width:auto;display:block}
 [contenteditable]{outline:none;border-bottom:2px dashed #ffbb00;background:#fffbea;padding:0 2px}
 [contenteditable]:focus{background:#fff4d6}
 .err{max-width:816px;margin:40px auto;background:#fbeceb;color:#9c2b2b;padding:16px 20px;border-radius:10px;font-weight:600}
@@ -65,7 +66,7 @@ footer{margin-top:auto;margin-bottom:24px;padding:14px 48px 0;border-top:1px sol
   var sg = function (v) { return v == null ? 'n/a' : (v > 0 ? '+' + v : String(v)); };
   Promise.all([ppCall('aInsights', [K, 'all']), ppCall('aWho', [K])]).then(function (res) {
     var r = res[0], who = res[1], c = r.cred || { men: 0, earned: 0, cert: 0, proof: 0, proofTotal: 0, labs: 0, labsTotal: 0, attendance: { rate: null, perDay: [] } }, im = r.impact;
-    var foot = function (n) { return '<footer><span>A program of Mumineen Community Development Corporation</span><span>Page ' + n + ' of 2</span></footer>'; };
+    var foot = function (n) { return '<footer><span>A program of Mumineen Community Development Corporation</span><span class="km">Powered by <img src="../knowmark-lockup.png?v=2" alt="knowmark by Know More"></span><span>Page ' + n + ' of 2</span></footer>'; };
     var head = '<header><img src="bmai-logo-cream.png?v=tm1" alt="Black Men in AI"><span>Impact report | ' + E('funder', '[FUNDER NAME]') + '</span></header>';
     var tile = function (v, t, m, col) { return '<div class="tile" style="border-top:4px solid ' + col + '"><b>' + v + '</b><span class="t">' + t + '</span><span class="m">' + m + '</span></div>'; };
     var held = c.attendance.perDay.filter(function (d) { return d.marked; }).length;
