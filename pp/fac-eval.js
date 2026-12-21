@@ -235,7 +235,7 @@ function inRender() {
   /* For funders, first so program leads see the headline and the report link right away */
   h += inGroup('For funders', '');
   h += '<div class="ineq"><section class="dbcard" style="background:#14110f;color:#f7f5f1;border-color:#14110f"><h2 class="dbh2" style="color:#f7f5f1">Funder impact line</h2><p style="margin:0;font-size:17px;line-height:26px" id="inline">' + ppEsc(r.impact.line) + '</p>' + (r.impact.attendanceIn ? '' : '<p style="margin:0;font-size:13px;color:#d8d2c8">Enter attendance on the Attendance tab and the numbers fill in.</p>') + '<div><button class="dbgo" id="incopy">Copy line</button></div></section>' +
-    '<section class="dbcard"><h2 class="dbh2">Funder report</h2><p style="margin:0">Two pages: the impact line, attendance, the men\'s ratings, quotes and credential progress. Type the funder\'s name and next-cohort details right on the page, then save it as a PDF.</p><div><a class="dbgo" href="funder.html" target="_blank" rel="noopener" style="border-color:#14110f">Open the report</a></div></section></div>';
+    '<section class="dbcard"><h2 class="dbh2">Funder report</h2><p style="margin:0">Two pages: the impact line, attendance, the men\'s ratings, quotes and credential progress. Type the funder\'s name and next-cohort details right on the page, then save it as a PDF.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="dbgo" id="fdfill" style="border-color:#14110f;background:#ffbb00">Fill in details</button><a class="dbgo" href="funder.html" target="_blank" rel="noopener" style="border-color:#14110f">Open the report</a></div><p class="muted" style="margin:0;font-size:13px" id="fdstat"></p></section></div>';
   h += EVS.qr ? evQrSection(EVS.qr) : '<section class="dbcard"><div class="center"><span class="spin"></span> Loading QR codes...</div></section>';
   h += '<div class="dbfrow">' + scopes.map(function (s) { return '<button class="dbf' + (r.scope === s[0] ? ' on' : '') + '" data-scope="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
   var tile = function (v, t, s) { return '<div class="dbneed" style="cursor:default;border-top:4px solid #ffbb00"><b class="n">' + v + '</b><span class="t">' + t + '</span><span class="m">' + s + '</span></div>'; };
@@ -271,6 +271,7 @@ function inRender() {
   if (EVS.qr) evQrBind(EVS.qr);
   [].forEach.call(app.querySelectorAll('[data-scope]'), function (b) { b.onclick = function () { EVS.scope = b.getAttribute('data-scope'); INSX = {}; inView(); }; });
   [].forEach.call(app.querySelectorAll('[data-insx]'), function (b) { b.onclick = function () { var k = b.getAttribute('data-insx'), y = scrollY; INSX[k] = !INSX[k]; inRender(); scrollTo(0, y); }; });
+  fdBind();
   document.getElementById('incopy').onclick = function () { var b = this; try { navigator.clipboard.writeText(r.impact.line).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy line'; }, 1600); }); } catch (e) { prompt('Copy this line', r.impact.line); } };
 }
 
@@ -362,4 +363,53 @@ function evSigBind(r) {
   if (!r.sigs) return;
   [].forEach.call(app.querySelectorAll('[data-sigcopy]'), function (b) { b.onclick = function () { var s = r.sigs[+b.getAttribute('data-sigcopy')]; (navigator.clipboard ? navigator.clipboard.writeText(s.link) : Promise.reject()).then(function () { b.textContent = 'Copied'; }).catch(function () { prompt('Copy this link', s.link); }); }; });
   [].forEach.call(app.querySelectorAll('[data-sigsend]'), function (b) { b.onclick = function () { var s = r.sigs[+b.getAttribute('data-sigsend')]; b.disabled = true; b.textContent = 'Sending...'; ppCall('aSigSend', [K, s.email]).then(function () { b.textContent = 'Sent'; }).catch(function (e) { b.disabled = false; b.textContent = 'Try again'; b.title = e.message; }); }; });
+}
+
+/* ---------- Funder report: fill in the details before opening it (Dec 20, 2026) ---------- */
+function fdKeep(t) { t = String(t || '').trim(); return t.length >= 12 && !/^(n\/?a|none|nothing|not sure|no|great|good|we.?re good|everything)\b/i.test(t) && !/^(nothing|not sure|n\/a)/i.test(t); }
+function fdSaved() { try { return JSON.parse(ppStore('bmaiFunderEdits') || '{}'); } catch (e) { return {}; } }
+function fdStatus() {
+  var el = document.getElementById('fdstat'); if (!el) return;
+  var s = fdSaved(), need = ['funder', 'dates', 'seats', 'email'].filter(function (k) { return !s[k] || /^\[/.test(s[k]); });
+  el.textContent = need.length ? 'Start with Fill in details so the report opens complete.' : 'Details saved for ' + s.funder + '. Open the report to save it as a PDF.';
+}
+function fdBind() {
+  var b = document.getElementById('fdfill'); if (!b) return; fdStatus();
+  b.onclick = function () {
+    b.disabled = true; b.textContent = 'Loading...';
+    ppCall('aInsights', [K, 'all']).then(function (r) { b.disabled = false; b.textContent = 'Fill in details'; fdForm(r); })
+      .catch(function (e) { b.disabled = false; b.textContent = 'Fill in details'; alert(e.message); });
+  };
+}
+function fdForm(r) {
+  var s = fdSaved(), who = WHO || {}, chg = (r.changes || []).filter(function (x) { return fdKeep(x.t); }).slice(0, 2);
+  var v = function (k, d) { var x = s[k]; return ppEsc(x && !/^\[/.test(x) ? x : (d || '')); };
+  var f = function (id, label, val, ph, hint) { return '<div><label for="fd_' + id + '">' + label + '</label><input id="fd_' + id + '" type="text" value="' + val + '" placeholder="' + ph + '"' + (hint ? ' aria-describedby="fdh_' + id + '"' : '') + '>' + (hint ? '<div class="muted" id="fdh_' + id + '" style="font-size:12px;margin-top:4px">' + hint + '</div>' : '') + '</div>'; };
+  var h = '<div class="modal" id="fdbg"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="fdh" style="max-width:620px"><div class="banner" style="background:#14110f"><div class="k">Funder report</div><h2 id="fdh">Fill in the details</h2><p>These fill the highlighted spots, so the report opens complete. You can still change anything on the report itself.</p><button class="x" id="fdx" aria-label="Close">&times;</button></div>' +
+    '<form id="fdf" style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px">' +
+    f('funder', 'Funder name', v('funder'), 'For example, IAAQLI', 'Shows in the header and the Prepared for line.') +
+    f('by', 'Prepared by', v('by', (who.first || '') + ' ' + (who.last || '') + (who.role === 'lead' ? ', lead facilitator' : '')), 'Your name and role, or the program team', '') +
+    (chg.length ? '<fieldset style="border:1px solid #e3ded5;border-radius:10px;padding:12px 14px;margin:0;display:flex;flex-direction:column;gap:12px"><legend style="font-weight:700;padding:0 6px">What we heard, and what we are changing</legend>' + chg.map(function (x, i) {
+      return '<div><label for="fd_chg' + i + '">They said: <span style="font-weight:400">' + ppEsc(x.t.slice(0, 140)) + '</span></label><input id="fd_chg' + i + '" type="text" value="' + v('chg' + i) + '" placeholder="One line on what changes for the next cohort"></div>';
+    }).join('') + '</fieldset>' : '') +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">' + f('nextwhen', 'Next cohort (month)', v('nextwhen', 'January 2027'), 'January 2027', '') + f('seats', 'Open seats', v('seats'), 'For example, 20', '') + '</div>' +
+    f('dates', 'Next cohort dates', v('dates'), 'For example, Jan 16 to 17 and Jan 23 to 24', '') +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">' + f('contact', 'Questions go to', v('contact', 'Mumineen CDC'), 'Name or organization', '') + f('email', 'Contact email', v('email', 'connect@mumineencdc.org'), 'name@example.org', '') + '</div>' +
+    '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn gold" type="submit">Save and open the report</button><button class="btn line" type="button" id="fdsave">Save only</button><span id="fdm" class="muted" style="font-size:13px"></span></div></form></div></div>';
+  var M = document.createElement('div'); M.id = 'fdwrap'; M.innerHTML = h; document.body.appendChild(M);
+  var close = function () { M.remove(); fdStatus(); var b = document.getElementById('fdfill'); if (b) b.focus(); };
+  document.getElementById('fdx').onclick = close;
+  document.getElementById('fdbg').onclick = function (e) { if (e.target.id === 'fdbg') close(); };
+  M.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  document.getElementById('fd_funder').focus();
+  var save = function () {
+    var o = fdSaved();
+    ['funder', 'by', 'nextwhen', 'seats', 'dates', 'contact', 'email'].forEach(function (k) { var el = document.getElementById('fd_' + k); if (el) { var t = el.value.trim(); if (t) o[k] = t; else delete o[k]; } });
+    chg.forEach(function (x, i) { var t = document.getElementById('fd_chg' + i).value.trim(); if (t) o['chg' + i] = t; else delete o['chg' + i]; });
+    if (o.funder) o.funder2 = o.funder; else delete o.funder2;
+    try { ppStore('bmaiFunderEdits', JSON.stringify(o)); } catch (e) {}
+    return o;
+  };
+  document.getElementById('fdsave').onclick = function () { save(); document.getElementById('fdm').textContent = 'Saved.'; };
+  document.getElementById('fdf').onsubmit = function (e) { e.preventDefault(); save(); window.open('funder.html', '_blank', 'noopener'); close(); };
 }

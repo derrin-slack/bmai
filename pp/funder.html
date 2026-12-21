@@ -87,7 +87,7 @@ footer{margin-top:auto;margin-bottom:24px;padding:14px 48px 0;border-top:1px sol
       '</main>' + foot(1) + '</section>';
     var dims = r.gap.filter(function (g) { return g.m != null; });
     var q = r.quotes.filter(function (x) { return x.q.length < 170; }).slice(0, 4);
-    var ch = r.changes.slice(0, 3);
+    var ch = r.changes.filter(function (x) { x = String(x.t || '').trim(); return x.length >= 12 && !/^(n\/?a|none|nothing|not sure|no|great|good|we.?re good|everything)\b/i.test(x); }).slice(0, 2);
     var p2 = '<section class="page p2">' + head + '<main>' +
       '<section style="display:flex;flex-direction:column;gap:10px"><h2>What the men said</h2><p class="note">Average out of 5, from ' + r.n + ' User Reviews</p>' +
         dims.map(function (g) { return '<div class="dim"><span>' + ppEsc(g.men) + '</span><div class="tr"><i style="width:' + (g.m / 5 * 100) + '%"></i></div><b>' + g.m.toFixed(1) + '</b></div>'; }).join('') + '</section>' +
